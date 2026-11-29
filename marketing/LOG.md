@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-11-29
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before).
+- Stats (GSC 2026-10-30..11-26): 2 clicks, 1424 impressions, avg position 23.0. Signups: endpoint returned `db_failed` (transient before; last known 6 in 28d). Brand home 147 impr, 2 clicks (pos 6.1). `instatus-alternatives` 401 impr pos 6.8, 0 clicks; maintenance post 299 impr pos 49.9; maintenance-message-examples 181 impr pos 35.4 (up from 145); degraded-vs-outage 79 pos 18.3; how-to-tell-users 66 pos 11.0; uptime-checks 22 pos 16.0; /blog 18 impr pos 6.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 11-26, next allowed 12-03); nothing in the data calls for a fix.
+- Result/observation: impressions +3.7% vs 11-28, flat otherwise. No build run (only marketing/ changed).
+- Next: Monday 11-30 weekly review (rewrite PLAYBOOK, re-check signups). No new post until 12-03.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories).
+
 ## 2026-11-28
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct on the pages checked. (First stats call returned fine; a retry briefly returned a non-JSON body, third call OK. One signups call returned `db_failed`, transient.)
 - Stats (GSC 2026-10-29..11-25): 2 clicks, 1373 impressions, avg position 22.6. Signups: 6 in 28d (11-13, 11-20, 2 on 11-23, 11-26, 11-27), 18 total users, 6 status pages. Brand home 142 impr, 2 clicks (pos 5.8). `instatus-alternatives` 407 impr pos 6.5, 0 clicks; maintenance post 302 impr pos 49.9; maintenance-message-examples 145 impr pos 35.1 (up from 122 / 36.2); degraded-vs-outage 70 pos 19.2; how-to-tell-users 64 pos 11.3; uptime-checks 22 pos 16.0. New: a user status page (absensistatus.statsy.page) shows 12 impr at pos 4.3.
