@@ -1,13 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { createTimeoutFetch, isTransientDbError } from "@/lib/supabase/resilience";
 
 function getServiceClient() {
     return createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { global: { fetch: createTimeoutFetch({ requestMs: 8_000, totalMs: 8_000 }) } },
     );
 }
+
+// Paths only vulnerability scanners ask for (/.env, /wp-login.php). Slugs can't
+// contain dots, so this never matches a status page. /.well-known is allowed.
+const SCANNER_PATH =
+    /^\/\.(?!well-known(?:\/|$))|\.(?:php\d?|phtml|aspx?|jsp|cgi|env|sql|bak)(?:\/|$)/i;
 
 function isStatsyHost(host: string): boolean {
     return (
@@ -39,6 +46,11 @@ export async function proxy(request: NextRequest) {
     const host = request.headers.get("host") ?? "";
     const { pathname } = request.nextUrl;
 
+    // Answer scanners here, before any database lookup or page render.
+    if (SCANNER_PATH.test(pathname)) {
+        return new NextResponse("Not found", { status: 404 });
+    }
+
     // ── CORS for public API routes ────────────────────────────────────────────
     const isPublicApi = PUBLIC_API_ROUTES.some((r) => pathname.startsWith(r));
     if (isPublicApi) {
@@ -61,11 +73,18 @@ export async function proxy(request: NextRequest) {
     // ── Custom domain routing ─────────────────────────────────────────────────
     if (!isStatsyHost(host)) {
         const supabase = getServiceClient();
-        const { data: page } = await supabase
+        const { data: page, error } = await supabase
             .from("status_pages")
             .select("slug")
             .eq("custom_domain", host)
             .single();
+
+        if (isTransientDbError(error)) {
+            return new NextResponse("Temporarily unavailable", {
+                status: 503,
+                headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+            });
+        }
 
         if (page?.slug) {
             const url = request.nextUrl.clone();
@@ -161,7 +180,7 @@ export const config = {
     // Only exclude routes that never read x-user-id / x-user-email: the proxy
     // strips client-supplied values of those headers to prevent spoofing.
     matcher: [
-        "/((?!api/run-checks$|api/badge/|badge/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+        "/((?!api/run-checks$|api/health$|api/badge/|badge/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
         // Badges skip the proxy on the main hosts only. Subdomains and custom
         // domains still need it for host-based routing.
         {

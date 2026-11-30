@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
 import { unstable_cache } from "next/cache";
 import type { Plan, GraceInfo } from "@/lib/plan-shared";
 export type { Plan, GraceInfo } from "@/lib/plan-shared";
@@ -26,12 +27,18 @@ function getSubscriptionCache(userId: string) {
       const supabase = createServiceClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { global: { fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) } },
       );
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("subscriptions")
         .select("plan, status, current_period_end")
         .eq("user_id", userId)
         .single();
+      // Throwing keeps this out of the cache. Returning null would cache a
+      // paying user as free for an hour.
+      if (isTransientDbError(error)) {
+        throw new Error("Subscription lookup failed: database unavailable");
+      }
       return data ?? null;
     },
     [`subscription-${userId}`],

@@ -183,13 +183,17 @@ export async function processMaintenanceTransitions(
   })[]) {
     const action = computeTransition(row, now);
     if (action.type === "to_in_progress") {
-      await serviceClient
+      const { error } = await serviceClient
         .from("maintenance_windows")
         .update({ state: "in_progress", started_at: row.started_at ?? now.toISOString() })
         .eq("id", row.id);
+      if (error) {
+        console.error("maintenance start update error:", error);
+        continue;
+      }
       started++;
     } else if (action.type === "to_completed") {
-      await serviceClient
+      const { error } = await serviceClient
         .from("maintenance_windows")
         .update({
           state: "completed",
@@ -198,6 +202,12 @@ export async function processMaintenanceTransitions(
           notified_completed: true,
         })
         .eq("id", row.id);
+      // Not saved, so the next run will try again. Emailing now could send the
+      // same email on every run.
+      if (error) {
+        console.error("maintenance completion update error:", error);
+        continue;
+      }
       completed++;
 
       // Completion email is best-effort: a mail failure must not break the

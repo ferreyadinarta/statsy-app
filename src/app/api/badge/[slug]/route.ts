@@ -1,11 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
 
 // Use service role so this works without a session (public endpoint)
 function getServiceClient() {
     return createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { global: { fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) } },
+    );
+}
+
+// Unknown is not "operational", so return an error and don't let it be cached.
+function unavailable() {
+    return NextResponse.json(
+        { error: "Status temporarily unavailable" },
+        {
+            status: 503,
+            headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" },
+        },
     );
 }
 
@@ -23,14 +36,16 @@ export async function GET(
         .eq("slug", slug)
         .single();
 
+    if (isTransientDbError(pageError)) return unavailable();
     if (pageError || !page) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const { data: services } = await supabase
+    const { data: services, error: servicesError } = await supabase
         .from("services")
         .select("status")
         .eq("status_page_id", page.id);
+    if (isTransientDbError(servicesError)) return unavailable();
 
     // Derive overall status
     let status: "operational" | "degraded" | "outage" = "operational";

@@ -5,6 +5,15 @@ import { isIP } from "net";
 import { sendOwnerStatusAlert, sendSubscriberStatusChangeAlert } from "@/lib/email";
 import { PLAN_LIMITS } from "@/lib/plan-shared";
 import { processMaintenanceTransitions } from "@/lib/maintenance";
+import { createTimeoutFetch, isTransientDbError } from "@/lib/supabase/resilience";
+
+// Hard stop in seconds. Database calls are limited to 60s in total below.
+export const maxDuration = 120;
+const DB_LIMITS = { requestMs: 8_000, totalMs: 60_000 };
+
+// Stops runs from piling up on this instance when one is slow. Other instances
+// can't see this, so the time limits above are the real safeguard.
+let activeRunStartedAt: number | null = null;
 
 const DEFAULT_DEGRADED_THRESHOLD_MS = 3000;
 const PING_TIMEOUT_MS = 5000;
@@ -142,9 +151,24 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const startedAt = Date.now();
+  if (activeRunStartedAt !== null && startedAt - activeRunStartedAt < maxDuration * 1000) {
+    return NextResponse.json({ skipped: "previous run still active" });
+  }
+
+  activeRunStartedAt = startedAt;
+  try {
+    return await runChecks();
+  } finally {
+    if (activeRunStartedAt === startedAt) activeRunStartedAt = null;
+  }
+}
+
+async function runChecks() {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { global: { fetch: createTimeoutFetch(DB_LIMITS) } },
   );
 
   // Reconcile maintenance windows on the same cadence as checks.
@@ -176,6 +200,11 @@ export async function GET(req: NextRequest) {
     .from("subscriptions")
     .select("user_id, plan, status, current_period_end")
     .in("user_id", userIds);
+  // Without plans, Pro users would be handled as free. Try again next run.
+  if (isTransientDbError(subscriptionsResult.error)) {
+    console.error("run-checks plan lookup error:", subscriptionsResult.error);
+    return NextResponse.json({ error: "Failed to fetch plans" }, { status: 503 });
+  }
 
   const planMap = new Map<string, "free" | "pro">();
   for (const userId of userIds) {
@@ -191,11 +220,15 @@ export async function GET(req: NextRequest) {
       .map((s) => s.status_page_id),
   )];
   if (freePlanPageIds.length > 0) {
-    const { data: orderedServices } = await supabase
+    const { data: orderedServices, error: orderedError } = await supabase
       .from("services")
       .select("id, status_page_id")
       .in("status_page_id", freePlanPageIds)
       .order("created_at", { ascending: true });
+    if (isTransientDbError(orderedError)) {
+      console.error("run-checks service limit lookup error:", orderedError);
+      return NextResponse.json({ error: "Failed to fetch service limits" }, { status: 503 });
+    }
     if (orderedServices) {
       const countByPage = new Map<string, number>();
       for (const svc of orderedServices) {
@@ -300,6 +333,21 @@ export async function GET(req: NextRequest) {
 
     const statusChanged = newStatus !== service.status;
 
+    // Save a status change before anything else. If it can't be saved, leave
+    // this service due so the next run retries. Alerting now could send the
+    // same alert on every run.
+    if (statusChanged) {
+      const { error: statusError } = await supabase.from("services").update({
+        status: newStatus,
+        last_checked_at: runAt,
+        response_time_ms: responseTimeMs,
+      }).eq("id", service.id);
+      if (statusError) {
+        console.error(`run-checks status update error for service ${service.id}:`, statusError);
+        return;
+      }
+    }
+
     // Only write full state when something actually changed — reduces write IO.
     // For healthy-and-staying-healthy services, only update next_check_at.
     const countersChanged =
@@ -319,13 +367,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Write to LOGGED services table only when necessary
-    if (statusChanged) {
-      await supabase.from("services").update({
-        status: newStatus,
-        last_checked_at: runAt,
-        response_time_ms: responseTimeMs,
-      }).eq("id", service.id);
-    } else if (lastWrite >= DISPLAY_REFRESH_MS) {
+    if (!statusChanged && lastWrite >= DISPLAY_REFRESH_MS) {
       await supabase.from("services").update({
         last_checked_at: runAt,
         response_time_ms: responseTimeMs,
@@ -345,11 +387,13 @@ export async function GET(req: NextRequest) {
 
   // Full state upsert for services with changed counters / status / first check
   if (stateUpdates.length > 0) {
-    await supabase.from("service_monitor_state").upsert(stateUpdates, { onConflict: "service_id" });
+    const { error: stateError } = await supabase.from("service_monitor_state").upsert(stateUpdates, { onConflict: "service_id" });
+    if (stateError) console.error("run-checks state update error:", stateError);
   }
   // Minimal schedule-only upsert for healthy steady-state services — fewer columns written
   if (scheduleOnlyUpdates.length > 0) {
-    await supabase.from("service_monitor_state").upsert(scheduleOnlyUpdates, { onConflict: "service_id" });
+    const { error: scheduleError } = await supabase.from("service_monitor_state").upsert(scheduleOnlyUpdates, { onConflict: "service_id" });
+    if (scheduleError) console.error("run-checks schedule update error:", scheduleError);
   }
 
   const emailPromises: Promise<unknown>[] = [];
@@ -372,10 +416,11 @@ export async function GET(req: NextRequest) {
     });
 
     const changedPageIds = [...new Set(notificationTasks.map((t) => t.statusPageId))];
-    const { data: pages } = await supabase
+    const { data: pages, error: pagesError } = await supabase
       .from("status_pages")
       .select("id, name, slug, user_id")
       .in("id", changedPageIds);
+    if (pagesError) console.error("run-checks alert page lookup error:", pagesError);
     const pageMap = new Map<string, PageRow>((pages as PageRow[] | null)?.map((p) => [p.id, p]) ?? []);
 
     for (const task of notificationTasks) {
@@ -395,11 +440,12 @@ export async function GET(req: NextRequest) {
 
       let offset = 0;
       while (true) {
-        const { data: subscribers } = await supabase
+        const { data: subscribers, error: subscribersError } = await supabase
           .from("subscribers")
           .select("email, token")
           .eq("status_page_id", task.statusPageId)
           .range(offset, offset + SUBSCRIBER_LIMIT - 1);
+        if (subscribersError) console.error("run-checks subscriber lookup error:", subscribersError);
 
         if (!subscribers || subscribers.length === 0) break;
 

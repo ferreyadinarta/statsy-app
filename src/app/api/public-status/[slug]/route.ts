@@ -1,6 +1,18 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserPlan, PLAN_LIMITS } from "@/lib/plan";
+import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
+
+// Open pages keep showing their last known status when they get an error.
+function unavailable() {
+  return NextResponse.json(
+    { error: "Status temporarily unavailable" },
+    {
+      status: 503,
+      headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" },
+    },
+  );
+}
 
 function resolveMaintenanceState(
   starts_at: string,
@@ -44,7 +56,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = await createClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
 
   const { data: page, error: pageError } = await supabase
     .from("status_pages")
@@ -52,11 +64,16 @@ export async function GET(
     .eq("slug", slug)
     .single();
 
+  if (isTransientDbError(pageError)) return unavailable();
   if (pageError || !page) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const [{ data: services }, ownerPlan, { data: ownerPages }] = await Promise.all([
+  const [
+    { data: services, error: servicesError },
+    ownerPlan,
+    { data: ownerPages, error: ownerPagesError },
+  ] = await Promise.all([
     supabase
       .from("services")
       .select("*")
@@ -70,6 +87,10 @@ export async function GET(
       .order("created_at", { ascending: true }),
   ]);
 
+  if (isTransientDbError(servicesError) || isTransientDbError(ownerPagesError)) {
+    return unavailable();
+  }
+
   const pageLimit = PLAN_LIMITS[ownerPlan].pages;
   const allowedPageIds = (ownerPages ?? []).slice(0, pageLimit).map((p) => p.id);
   const pagePaused = !allowedPageIds.includes(page.id);
@@ -78,14 +99,14 @@ export async function GET(
   const dateThreshold = new Date();
   dateThreshold.setDate(dateThreshold.getDate() - daysToShow);
 
-  const { data: incidents } = await supabase
+  const { data: incidents, error: incidentsError } = await supabase
     .from("incidents")
     .select(`*, incident_updates(id, message, status, created_at)`)
     .eq("status_page_id", page.id)
     .gte("created_at", dateThreshold.toISOString())
     .order("created_at", { ascending: false });
 
-  const { data: maintenance } = await supabase
+  const { data: maintenance, error: maintenanceError } = await supabase
     .from("maintenance_windows")
     .select(
       "id, title, description, starts_at, ends_at, state, started_at, completed_at, maintenance_window_services(service_id)",
@@ -93,6 +114,10 @@ export async function GET(
     .eq("status_page_id", page.id)
     .gte("ends_at", dateThreshold.toISOString())
     .order("starts_at", { ascending: false });
+
+  if (isTransientDbError(incidentsError) || isTransientDbError(maintenanceError)) {
+    return unavailable();
+  }
 
   const trimmedServices = (services ?? []).slice(0, PLAN_LIMITS[ownerPlan].services);
   const lastUpdated = computeLastUpdated(trimmedServices, incidents ?? []);

@@ -4,17 +4,26 @@ import PublicStatusPageClient from "./PublicStatusPageClient";
 import SubscribeButton from "@/components/public/SubscribeButton";
 import type { Metadata } from "next";
 import { getUserPlan, PLAN_LIMITS } from "@/lib/plan";
+import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
 import { cache } from "react";
+
+// Show the error page instead of "not found" or a false "all operational".
+function assertDbAvailable(...errors: ({ code?: string | null } | null)[]) {
+    if (errors.some(isTransientDbError)) {
+        throw new Error("Status page unavailable: database not responding");
+    }
+}
 
 // cache() deduplicates this call between generateMetadata and the page component,
 // which share the same React render tree root per request in Next.js App Router.
 const getStatusPage = cache(async (slug: string) => {
-    const supabase = await createClient();
+    const supabase = await createClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
     const { data: page, error } = await supabase
         .from("status_pages")
         .select("*")
         .eq("slug", slug)
         .single();
+    assertDbAvailable(error);
     return { page: error ? null : page };
 });
 
@@ -90,9 +99,13 @@ export default async function PublicStatusPage({ params }: PageProps) {
 
     if (!page) notFound();
 
-    const supabase = await createClient();
+    const supabase = await createClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
 
-    const [{ data: services }, ownerPlan, { data: ownerPages }] = await Promise.all([
+    const [
+        { data: services, error: servicesError },
+        ownerPlan,
+        { data: ownerPages, error: ownerPagesError },
+    ] = await Promise.all([
         supabase
             .from("services")
             .select("*")
@@ -106,6 +119,8 @@ export default async function PublicStatusPage({ params }: PageProps) {
             .order("created_at", { ascending: true }),
     ]);
 
+    assertDbAvailable(servicesError, ownerPagesError);
+
     const pageLimit = PLAN_LIMITS[ownerPlan].pages;
     const allowedPageIds = (ownerPages ?? [])
         .slice(0, pageLimit)
@@ -118,14 +133,14 @@ export default async function PublicStatusPage({ params }: PageProps) {
 
     // Sequential after ownerPlan resolves — daysToShow depends on plan.
     // Fetching max history (90d) and trimming would save a round trip but wastes bandwidth for free users.
-    const { data: incidents } = await supabase
+    const { data: incidents, error: incidentsError } = await supabase
         .from("incidents")
         .select(`*, incident_updates(*)`)
         .eq("status_page_id", page.id)
         .gte("created_at", dateThreshold.toISOString())
         .order("created_at", { ascending: false });
 
-    const { data: maintenance } = await supabase
+    const { data: maintenance, error: maintenanceError } = await supabase
         .from("maintenance_windows")
         .select(
             "id, title, description, starts_at, ends_at, state, started_at, completed_at, maintenance_window_services(service_id)",
@@ -133,6 +148,8 @@ export default async function PublicStatusPage({ params }: PageProps) {
         .eq("status_page_id", page.id)
         .gte("ends_at", dateThreshold.toISOString())
         .order("starts_at", { ascending: false });
+
+    assertDbAvailable(incidentsError, maintenanceError);
 
     const lastUpdated = computeLastUpdated(services ?? [], incidents ?? []);
 
