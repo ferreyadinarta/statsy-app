@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-11-30
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonical correct.
+- Stats (GSC 2026-10-31..11-27): 2 clicks, 1443 impressions, avg position 23.4. Signups: endpoint returned `db_failed` (last known 6 in 28d). Brand home 144 impr, 2 clicks (pos 6.3). `instatus-alternatives` 383 impr pos 6.9, 0 clicks; maintenance post 297 impr pos 49.5; maintenance-message-examples 210 impr pos 35.5 (up from 181); degraded-vs-outage 85 pos 19.0; how-to-tell-users 65 pos 10.8; statuspage-alternatives 131 pos 23.6; uptime-checks 18 pos 17.7. Twitter post not yet in GSC.
+- Did: Monday weekly review. Rewrote PLAYBOOK "Next steps" with current evidence and refreshed two keyword rows. No content change, no build needed.
+- Why: weekly cap (last post 11-26, next allowed 12-03).
+- Result/observation: impressions +18% over 4 weeks, non-brand clicks still zero.
+- Next: new post 12-03 (web-check intent; query naming a tool or concrete problem; competitor facts fetched same run). Check twitter post in GSC.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: signups endpoint `db_failed` intermittently.
+
 ## 2026-11-29
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before).
 - Stats (GSC 2026-10-30..11-26): 2 clicks, 1424 impressions, avg position 23.0. Signups: endpoint returned `db_failed` (transient before; last known 6 in 28d). Brand home 147 impr, 2 clicks (pos 6.1). `instatus-alternatives` 401 impr pos 6.8, 0 clicks; maintenance post 299 impr pos 49.9; maintenance-message-examples 181 impr pos 35.4 (up from 145); degraded-vs-outage 79 pos 18.3; how-to-tell-users 66 pos 11.0; uptime-checks 22 pos 16.0; /blog 18 impr pos 6.

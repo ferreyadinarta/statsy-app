@@ -59,22 +59,18 @@ emails and churn during outages.
   shown the 5 posts published 09-29..10-02 (only how-to-tell-users shows, 1 impr
   at pos 32). Judging them before ~mid-October is premature. Signups: 1 in 28d.
 
-## Next steps (set 2026-11-23, weekly review)
+## Next steps (set 2026-11-30, weekly review)
 - Cap: max 1 new post per week while data is thin. Last post 11-26; next allowed 12-03.
-  17 posts now; volume is not the bottleneck.
-- Evidence (GSC 10-23..11-20): 1222 impr (+11% vs 10-17..11-13), 2 clicks (both brand), avg pos 22.3,
-  2 signups in 28d (11-13, 11-20; source unknown, not search-attributable), 14 users, 2 status pages.
-  Non-brand clicks across 6+ weeks: 0.
-- `instatus-alternatives`: 414 impr, pos 6.4, 0 clicks after two rewrites. Judged 11-20: stop tweaking.
-  Only revisit if position moves to <=4 or SERP changes.
-- What worked: narrow how-to posts reach pos 10-20 in ~2 weeks (incident-update 13.5, how-to-tell-users 12,
-  uptime-checks 15.8, degraded-vs-outage 19.3, maintenance-message-examples 19.8 within 4 days).
-  What didn't: any of them producing clicks; impression counts are 12-65 each. Generic head
-  queries (maintenance 295 impr at pos 54) produce impressions at pos 50+ only.
+  18 posts now; volume is not the bottleneck.
+- Evidence (GSC 10-31..11-27): 1443 impr (+18% vs 10-23..11-20 window), 2 clicks (both brand), avg pos 23.4,
+  6 signups in 28d as of 11-28 (source unknown; signups endpoint returned db_failed today). Non-brand clicks across 7+ weeks: 0.
+- `instatus-alternatives`: 383 impr, pos 6.9, 0 clicks after two rewrites. Stop tweaking unless pos <=4.
+- What worked: narrow how-to posts reach pos 10-20 in ~2 weeks; maintenance-message-examples climbed 19.8 -> 35.5 with
+  210 impr. What didn't: any of them producing clicks. Head queries ("maintenance message", "scheduled maintenance") give impressions at pos 55-70 only.
 - Conclusion: on-site content alone is not converting to clicks at this authority level. Biggest lever is
   off-site (X, Indie Hackers, directories, "alternatives" listings); only Ferrey can do it, so keep it in
-  NEEDS FERREY. Content strategy meanwhile: fewer, better posts + internal links, and queries that name a tool
-  ("<competitor> pricing", "<competitor> alternative") since those are the only ones with volume.
+  NEEDS FERREY. Content meanwhile: fewer, better posts + internal links, and queries that name a tool.
+- 12-03 post: check twitter post's GSC appearance first; then pick from candidates below.
 - Candidate topics (web-check intent first; competitor claims need sources fetched same run):
   "status page for a SaaS with paying customers", "how to write a status page message for partial outage",
   an alternatives post for another named tool (observed: "atatus alternatives" 3 impr pos 3.3;
@@ -100,9 +96,9 @@ emails and churn during outages.
 ## Target keywords
 | Keyword | Post | Last position seen | Checked |
 |---|---|---|---|
-| statsy (brand) | homepage | 5.9 (94 impr, 1 click) | 2026-11-23 |
+| statsy (brand) | homepage | 6.0 (102 impr, 1 click) | 2026-11-30 |
 | instatus alternative | instatus-alternatives | 10.1 (10 impr) | 2026-11-02 |
-| instatus alternatives | instatus-alternatives | 6.2 (360 impr, 0 clicks) | 2026-11-23 |
+| instatus alternatives | instatus-alternatives | 6.6 (321 impr, 0 clicks) | 2026-11-30 |
 | (page-level) instatus-alternatives | instatus-alternatives | 5.6 (82 impr, 1 click) | 2026-11-02 |
 | statuspage alternative | statuspage-alternatives | 26.5 page-level (43 impr) | 2026-11-02 |
 | statuspage alternatives | statuspage-alternatives | 50.3 | 2026-10-02 |
