@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 function getServiceClient() {
@@ -88,27 +88,35 @@ export async function proxy(request: NextRequest) {
     requestHeaders.delete("x-user-id");
     requestHeaders.delete("x-user-email");
 
+    // Anonymous visitors and bots have no session to validate, so skip building
+    // a Supabase client for them. Chunked cookies (.0, .1, ...) also match.
+    const hasAuthCookie = request.cookies
+        .getAll()
+        .some(({ name }) => name.startsWith("sb-") && name.includes("-auth-token"));
+
     const setCookies: Array<{ name: string; value: string; options: Record<string, unknown> }> = [];
 
-    const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                getAll() {
-                    return request.cookies.getAll();
-                },
-                setAll(cookiesToSet) {
-                    setCookies.push(...(cookiesToSet as typeof setCookies));
+    let user: User | null = null;
+    if (hasAuthCookie) {
+        const supabase = createServerClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+            {
+                cookies: {
+                    getAll() {
+                        return request.cookies.getAll();
+                    },
+                    setAll(cookiesToSet) {
+                        setCookies.push(...(cookiesToSet as typeof setCookies));
+                    },
                 },
             },
-        },
-    );
+        );
 
-    // Single auth network call per request
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+        // Single auth network call per request
+        const { data } = await supabase.auth.getUser();
+        user = data.user;
+    }
 
     if (user) {
         requestHeaders.set("x-user-id", user.id);
@@ -150,7 +158,19 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+    // Only exclude routes that never read x-user-id / x-user-email: the proxy
+    // strips client-supplied values of those headers to prevent spoofing.
     matcher: [
-        "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+        "/((?!api/run-checks$|api/badge/|badge/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+        // Badges skip the proxy on the main hosts only. Subdomains and custom
+        // domains still need it for host-based routing.
+        {
+            source: "/badge/:path*",
+            missing: [{ type: "host", value: "(statsy\\.page|statsy-app\\.vercel\\.app)" }],
+        },
+        {
+            source: "/api/badge/:path*",
+            missing: [{ type: "host", value: "(statsy\\.page|statsy-app\\.vercel\\.app)" }],
+        },
     ],
 };

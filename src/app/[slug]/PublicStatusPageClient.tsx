@@ -2,7 +2,8 @@
 
 import IncidentCard from "@/components/incidents/IncidentCard";
 import { createClient } from "@/lib/supabase/client";
-import { useCallback, useEffect, useState } from "react";
+import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Wrench, Calendar } from "lucide-react";
 import {
   computeUptimeBars as computeBars,
@@ -287,11 +288,20 @@ export default function PublicStatusPageClient({
   const [incidentDays, setIncidentDays] = useState(initialIncidentDays);
   const [lastUpdated, setLastUpdated] = useState<string | null>(initialLastUpdated);
 
+  // What is on screen, readable from realtime callbacks without resubscribing
+  const shownServices = useRef<Service[]>(initialServices);
+  const shownIncidents = useRef<Incident[]>(initialIncidents);
+  // Latest name/status per service from realtime. Catches quick flips (A to B to A)
+  // that land while a refresh is still in flight.
+  const latestServiceEvent = useRef(new Map<string, string>());
+
   const refresh = useCallback(async () => {
     try {
       const res = await fetch(`/api/public-status/${page.slug}`);
       if (!res.ok) return;
       const data = await res.json();
+      shownServices.current = data.services;
+      shownIncidents.current = data.incidents;
       setServices(data.services);
       setIncidents(data.incidents);
       setMaintenance(data.maintenance ?? []);
@@ -303,12 +313,46 @@ export default function PublicStatusPageClient({
   }, [page.slug]);
 
   useEffect(() => {
+    const serviceKey = (s: Partial<Service>) => JSON.stringify([s.name, s.status]);
+
+    // Monitoring also writes last_checked_at / response_time_ms, which this page
+    // doesn't show. Only refresh when something visible changed.
+    function onServiceChange(payload: RealtimePostgresChangesPayload<Service>) {
+      if (payload.eventType === "UPDATE") {
+        const { id } = payload.new;
+        const key = serviceKey(payload.new);
+        const previousKey = latestServiceEvent.current.get(id);
+        latestServiceEvent.current.set(id, key);
+        const shown = shownServices.current.find((s) => s.id === id);
+        const unchanged =
+          shown !== undefined &&
+          serviceKey(shown) === key &&
+          (previousKey === undefined || previousKey === key);
+        if (unchanged) return;
+      }
+      refresh();
+    }
+
+    // incident_updates has no status_page_id to filter on, so ignore updates
+    // for incidents that aren't on this page. Deletes may only include the id.
+    function onIncidentUpdateChange(
+      payload: RealtimePostgresChangesPayload<{ id: string; incident_id: string }>,
+    ) {
+      const isOnPage =
+        payload.eventType === "DELETE"
+          ? shownIncidents.current.some((i) =>
+              i.incident_updates.some((u) => u.id === payload.old.id),
+            )
+          : shownIncidents.current.some((i) => i.id === payload.new.incident_id);
+      if (isOnPage) refresh();
+    }
+
     const supabase = createClient();
     const channel = supabase
       .channel(`public-status-${page.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "services", filter: `status_page_id=eq.${page.id}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "services", filter: `status_page_id=eq.${page.id}` }, onServiceChange)
       .on("postgres_changes", { event: "*", schema: "public", table: "incidents", filter: `status_page_id=eq.${page.id}` }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "incident_updates" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "incident_updates" }, onIncidentUpdateChange)
       .on("postgres_changes", { event: "*", schema: "public", table: "maintenance_windows", filter: `status_page_id=eq.${page.id}` }, refresh)
       .subscribe();
     return () => { supabase.removeChannel(channel); };

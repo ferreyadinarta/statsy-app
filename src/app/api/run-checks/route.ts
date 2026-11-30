@@ -109,7 +109,7 @@ type NotificationTask = {
   statusPageId: string;
   newStatus: "operational" | "degraded" | "outage";
   isPro: boolean;
-  ownerEmail: string | undefined;
+  ownerId: string;
 };
 
 type StateUpdate = {
@@ -171,26 +171,17 @@ export async function GET(req: NextRequest) {
 
   const userIds = [...new Set((dueServices as ServiceRow[]).map((s) => s.user_id))];
 
-  // Fetch plans and owner emails upfront — both needed before checks run to resolve intervals
-  const [subscriptionsResult, ...ownerResults] = await Promise.all([
-    supabase
-      .from("subscriptions")
-      .select("user_id, plan, status, current_period_end")
-      .in("user_id", userIds),
-    ...userIds.map((uid) => supabase.auth.admin.getUserById(uid)),
-  ]);
+  // Fetch plans upfront — needed before checks run to resolve intervals
+  const subscriptionsResult = await supabase
+    .from("subscriptions")
+    .select("user_id, plan, status, current_period_end")
+    .in("user_id", userIds);
 
   const planMap = new Map<string, "free" | "pro">();
   for (const userId of userIds) {
     const sub = (subscriptionsResult.data as SubscriptionRow[] | null)?.find((s) => s.user_id === userId);
     planMap.set(userId, resolvePlan(sub));
   }
-
-  const ownerEmailMap = new Map<string, string>();
-  userIds.forEach((uid, i) => {
-    const email = ownerResults[i]?.data?.user?.email;
-    if (email) ownerEmailMap.set(uid, email);
-  });
 
   // Build over-limit service ID set — free users' services beyond plan limit get no alerts
   const overLimitServiceIds = new Set<string>();
@@ -265,6 +256,8 @@ export async function GET(req: NextRequest) {
           clearTimeout(timeoutId);
           responseTimeMs = Date.now() - start;
           statusCode = res.status;
+          // Only the status and timing matter — don't download the body.
+          void res.body?.cancel().catch(() => {});
           const isUp = res.ok || (res.status >= 300 && res.status < 400) || res.status === 401 || res.status === 403;
           if (!isUp) pingFailed = true;
         } catch (fetchErr) {
@@ -345,7 +338,7 @@ export async function GET(req: NextRequest) {
         statusPageId: service.status_page_id,
         newStatus,
         isPro: plan === "pro",
-        ownerEmail: ownerEmailMap.get(service.user_id),
+        ownerId: service.user_id,
       });
     }
   });
@@ -361,8 +354,23 @@ export async function GET(req: NextRequest) {
 
   const emailPromises: Promise<unknown>[] = [];
 
-  // Only fetch status_pages when there are actual status changes to notify about
+  // Only fetch owner emails and status_pages when there are actual status changes to notify about
   if (notificationTasks.length > 0) {
+    // State is already saved, so a failed lookup must not block the other alerts.
+    const ownerIds = [...new Set(notificationTasks.map((t) => t.ownerId))];
+    const ownerResults = await Promise.allSettled(
+      ownerIds.map((uid) => supabase.auth.admin.getUserById(uid)),
+    );
+    const ownerEmailMap = new Map<string, string>();
+    ownerResults.forEach((result, i) => {
+      const lookupError = result.status === "rejected" ? result.reason : result.value.error;
+      if (lookupError) {
+        console.error(`run-checks owner lookup error for user ${ownerIds[i]}:`, lookupError);
+      }
+      const email = result.status === "fulfilled" ? result.value.data.user?.email : undefined;
+      if (email) ownerEmailMap.set(ownerIds[i], email);
+    });
+
     const changedPageIds = [...new Set(notificationTasks.map((t) => t.statusPageId))];
     const { data: pages } = await supabase
       .from("status_pages")
@@ -374,9 +382,10 @@ export async function GET(req: NextRequest) {
       const page = pageMap.get(task.statusPageId);
       if (!page) continue;
 
-      if (task.ownerEmail) {
+      const ownerEmail = ownerEmailMap.get(task.ownerId);
+      if (ownerEmail) {
         emailPromises.push(sendOwnerStatusAlert({
-          to: task.ownerEmail,
+          to: ownerEmail,
           serviceName: task.serviceName,
           newStatus: task.newStatus,
           pageSlug: page.slug,

@@ -152,12 +152,21 @@ export async function GET(
       document.getElementById('label').textContent = c.label;
     }
     applyConfig(CONFIGS['${status}']);
-    setInterval(function() {
+    var lastPoll = Date.now();
+    function poll() {
+      // Don't poll from background tabs
+      if (document.hidden) return;
+      lastPoll = Date.now();
       fetch('/api/badge/${slug}')
         .then(function(r) { return r.json(); })
         .then(function(d) { if (CONFIGS[d.status]) applyConfig(CONFIGS[d.status]); })
         .catch(function() {});
-    }, 60000);
+    }
+    setInterval(poll, 60000);
+    // Catch up when the tab is visible again, at most once a minute
+    document.addEventListener('visibilitychange', function() {
+      if (Date.now() - lastPoll >= 60000) poll();
+    });
   </script>
 </body>
 </html>`;
