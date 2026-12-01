@@ -3,6 +3,14 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-01
+- NEEDS FERREY: SITE IS DOWN. https://statsy.page/, /blog, /sitemap.xml and /robots.txt all return HTTP 402 "Payment required" with `x-vercel-error: DEPLOYMENT_DISABLED` (Vercel server header; checked 01:03 UTC). Likely a Vercel billing/plan or usage-limit problem on the project. Check the Vercel dashboard and fix billing. Not fixable from the repo.
+- Health: PROBLEM (402 DEPLOYMENT_DISABLED on every URL; sitemap unreachable so per-URL checks not possible).
+- Stats: not fetched (the stats endpoint is on the same disabled deployment; returned a non-JSON body).
+- Did: no content change, no post (health check failed, so no publishing per rules).
+- Why: pushing content while production is disabled would not go live; nothing to fix in the repo.
+- Next: re-run health check tomorrow; if 200 again, resume (new post allowed from 12-03; check twitter post in GSC). Ping IndexNow for recent URLs once the site is back, since Googlebot may have seen 402s.
+
 ## 2026-11-30
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonical correct.
 - Stats (GSC 2026-10-31..11-27): 2 clicks, 1443 impressions, avg position 23.4. Signups: endpoint returned `db_failed` (last known 6 in 28d). Brand home 144 impr, 2 clicks (pos 6.3). `instatus-alternatives` 383 impr pos 6.9, 0 clicks; maintenance post 297 impr pos 49.5; maintenance-message-examples 210 impr pos 35.5 (up from 181); degraded-vs-outage 85 pos 19.0; how-to-tell-users 65 pos 10.8; statuspage-alternatives 131 pos 23.6; uptime-checks 18 pos 17.7. Twitter post not yet in GSC.
