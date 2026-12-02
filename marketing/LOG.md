@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-02
+- Health: OK. Site recovered from the 12-01 402 DEPLOYMENT_DISABLED. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before).
+- Stats (GSC 2026-11-02..11-29): 2 clicks, 1451 impressions, avg position 24.5. Signups: 6 in 28d (11-13, 11-20, 2 on 11-23, 11-26, 11-27), 18 total users, 6 status pages. Brand home 149 impr, 2 clicks (pos 6.9). `instatus-alternatives` 351 impr pos 7.2, 0 clicks; maintenance post 293 impr pos 50.0; maintenance-message-examples 253 impr pos 36.4; degraded-vs-outage 96 pos 19.5; how-to-tell-users 58 pos 9.9 (page 1); statuspage-alternatives 134 pos 23.3. Flat vs 11-30. Twitter post not yet in GSC.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 11-26, next allowed 12-03).
+- Result/observation: the 12-01 outage did not show in GSC yet (data lags ~3 days); watch for a dip or crawl errors in the 12-04..12-06 data.
+- Next: 12-03 new post (web-check intent; query naming a tool or concrete problem; competitor facts fetched same run). Ping IndexNow for recent URLs if not done since the outage (check scripts/ping-indexnow.mjs).
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01 so it doesn't recur.
+
 ## 2026-12-01
 - NEEDS FERREY: SITE IS DOWN. https://statsy.page/, /blog, /sitemap.xml and /robots.txt all return HTTP 402 "Payment required" with `x-vercel-error: DEPLOYMENT_DISABLED` (Vercel server header; checked 01:03 UTC). Likely a Vercel billing/plan or usage-limit problem on the project. Check the Vercel dashboard and fix billing. Not fixable from the repo.
 - Health: PROBLEM (402 DEPLOYMENT_DISABLED on every URL; sitemap unreachable so per-URL checks not possible).
