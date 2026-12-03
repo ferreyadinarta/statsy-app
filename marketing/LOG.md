@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-03
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before).
+- Stats (GSC 2026-11-03..11-30): 2 clicks, 1476 impressions, avg position 24.6. Signups: 6 in 28d (11-13, 11-20, 2 on 11-23, 11-26, 11-27), 18 total users, 6 status pages. Brand home 147 impr, 2 clicks (pos 7.0). `instatus-alternatives` 323 impr pos 7.3, 0 clicks; maintenance post 301 impr pos 48.1; maintenance-message-examples 295 impr pos 35.0; degraded-vs-outage 113 pos 19.0; how-to-tell-users 59 pos 9.8; statuspage-alternatives 128 pos 22.8. New small queries: "application downtime" 16 impr pos 9.6, "hosted status pages" 11 impr pos 36.5. Twitter post not yet in GSC. 12-01 outage not visible yet.
+- Did: new post `content/blog/how-to-reply-to-customer-emails-during-an-outage.mdx` (~1400 words, 5 reply templates). Backlinks: from `status-page-email-notifications.mdx`; the post links to how-to-tell-users, degraded-vs-outage, post-incident-review and status-page-email-notifications. Build fails only on the known Supabase-env error (this time on /reset-password); lint = same 8 errors / 7 warnings; frontmatter parses, descriptions <=160.
+- Why: weekly cap allows (last post 11-26). Web search of "reduce support tickets during an outage" showed only vendor/generic "get a status page" posts and AI-support-tool posts; none gave copy-paste reply templates for small teams. No competitor claims; Statsy claims checked against FACTS.md. Intent is unverified (no volume data); treat as an experiment.
+- Result/observation: none yet. IndexNow ping: see below.
+- Next: confirm live + IndexNow. No new post until 12-10. Monday 12-07 weekly review. Check whether the twitter post and this post appear in GSC ~12-06..12-10.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01 so it doesn't recur.
+
 ## 2026-12-02
 - Health: OK. Site recovered from the 12-01 402 DEPLOYMENT_DISABLED. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before).
 - Stats (GSC 2026-11-02..11-29): 2 clicks, 1451 impressions, avg position 24.5. Signups: 6 in 28d (11-13, 11-20, 2 on 11-23, 11-26, 11-27), 18 total users, 6 status pages. Brand home 149 impr, 2 clicks (pos 6.9). `instatus-alternatives` 351 impr pos 7.2, 0 clicks; maintenance post 293 impr pos 50.0; maintenance-message-examples 253 impr pos 36.4; degraded-vs-outage 96 pos 19.5; how-to-tell-users 58 pos 9.9 (page 1); statuspage-alternatives 134 pos 23.3. Flat vs 11-30. Twitter post not yet in GSC.

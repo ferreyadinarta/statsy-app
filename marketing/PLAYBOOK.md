@@ -60,7 +60,7 @@ emails and churn during outages.
   at pos 32). Judging them before ~mid-October is premature. Signups: 1 in 28d.
 
 ## Next steps (set 2026-11-30, weekly review)
-- Cap: max 1 new post per week while data is thin. Last post 11-26; next allowed 12-03.
+- Cap: max 1 new post per week while data is thin. Last post 12-03; next allowed 12-10.
   18 posts now; volume is not the bottleneck.
 - Evidence (GSC 10-31..11-27): 1443 impr (+18% vs 10-23..11-20 window), 2 clicks (both brand), avg pos 23.4,
   6 signups in 28d as of 11-28 (source unknown; signups endpoint returned db_failed today). Non-brand clicks across 7+ weeks: 0.
@@ -91,6 +91,7 @@ emails and churn during outages.
 | 2026-11-09 | Second title/description rewrite of `instatus-alternatives.mdx` ("instatus alternatives" pos 4.8, 194 impr, 0 clicks) to a plainer query-first title | Clicks/CTR on that query and page in byPage | Pending; baseline 243 impr, 1 click, pos 5.2 |
 | 2026-11-12 | New post `degraded-vs-outage-status-page.mdx` will reach page 1-2 for degraded/outage status wording queries (no small-team decision test found) | Position/impressions in byPage | Pending; published 2026-11-12 |
 | 2026-11-26 | New post `status-page-vs-twitter-for-outage-updates.mdx` will reach page 1-2 for "status page vs twitter" / outage-communication channel queries (only vendor generic posts found) | Position/impressions in byPage | Pending; published 2026-11-26 |
+| 2026-12-03 | New post `how-to-reply-to-customer-emails-during-an-outage.mdx` will reach page 1-2 for outage customer-reply / support-email-template queries (only vendor generic posts found) | Position/impressions in byPage | Pending; published 2026-12-03 |
 | 2026-10-02 | New post `status-page-vs-uptime-monitoring.mdx` will rank for "status page vs uptime monitoring" / "do I need both" phrasing — competitive query (statuspage.me has a near-identical angle) but matches audience pitch tightly | Position/impressions for those phrases in seo-stats byQuery | Pending — published 2026-10-02, no data yet |
 
 ## Target keywords

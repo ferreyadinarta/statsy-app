@@ -1,0 +1,127 @@
+---
+title: "How to Reply to Customer Emails During an Outage (With Templates)"
+description: "What to say when customers email you during an outage: a short reply that points to your status page, plus templates for first contact, follow-ups and refunds."
+quickAnswer: "Reply fast, in two or three sentences: confirm the problem is real, say what is affected, link to your status page for live updates, and tell them when you will next write. Do not guess a fix time or a cause. Once it is resolved, send one short follow-up to people who wrote in."
+date: "2026-12-03"
+author: "Statsy"
+tags: ["incident-communication", "customer-support", "small-teams"]
+---
+
+<QuickAnswer>
+Reply fast, in two or three sentences: confirm the problem is real, say what is affected, link to your status page for live updates, and tell them when you will next write. Do not guess a fix time or a cause. Once it is resolved, send one short follow-up to people who wrote in.
+</QuickAnswer>
+
+When your app goes down, the first sign is often not a monitoring alert. It is an email that says "is something broken?" Then another. If you are a solo founder or a team of three, those emails land in the same inbox you need to be fixing the problem from.
+
+This post is about the replies: what to write, what to leave out, and how to stop writing the same email forty times. It assumes you are also posting on a status page. If you are not, start with [how to tell users your app is down](/blog/how-to-tell-users-your-app-is-down).
+
+## Why the inbox fills up during an outage
+
+Most outage emails ask one of three things:
+
+1. **Is it just me?** The user cannot tell whether the problem is their network, their account or your service.
+2. **Do you know?** They assume you do not, because nobody told them.
+3. **When will it be back?** They have work waiting on you.
+
+None of these need a personal, thoughtful answer. They need a fast, honest one, and the same answer for everybody. That is why a canned reply plus a link works better than 40 individually written messages.
+
+The best way to cut volume is to answer the question before it is asked, with a page users can check. If a customer has to email you to learn about an outage, the update came too late. But even with a status page, some people will write. The templates below are for them.
+
+## The rules for every reply
+
+- **Answer in the first line.** "Yes, we have an outage" beats a greeting and an apology paragraph.
+- **Say what is affected, in the user's words.** "Logins are failing" is useful. "Elevated error rates" is not.
+- **Link the status page.** One URL, the same one every time. Customers then know where to look next time without emailing.
+- **Promise the next update time, not a fix time.** "I will update the page by 15:30 UTC" is a promise you control. "Fixed in 20 minutes" is a guess you will break.
+- **Do not speculate about cause.** If you say "it is our database" and it turns out to be your host, you have to walk it back publicly.
+- **Do not offer compensation in the first reply.** You do not know the impact yet. Deal with that after the incident.
+
+## Template 1: first reply, outage confirmed
+
+> Subject: Re: Can't log in
+>
+> Hi [name],
+>
+> Yes, we are seeing this too: logins are failing for some users. We are working on it now.
+>
+> Live updates are here: [status page URL]. I will post the next update by [time + timezone].
+>
+> Sorry for the interruption. You do not need to reply to this email.
+>
+> [Your name]
+
+The last line matters. It tells the customer you are not waiting on anything from them, and it keeps the thread from growing while you work.
+
+## Template 2: it is not an outage, or you cannot reproduce it
+
+Not every "is it down?" email is an outage. Check your monitoring and status page first. If everything is green:
+
+> Hi [name],
+>
+> Thanks for letting us know. We are not seeing a wider problem right now, so this may be specific to your account or connection. Our status page, [URL], shows current status.
+>
+> Could you tell me what you were doing when it failed, and roughly when? A screenshot or error message helps.
+>
+> [Your name]
+
+Do not tell the customer it is their fault. Say what you see and ask for details. And if three of these arrive within ten minutes, treat it as a real incident until proven otherwise: check again and consider posting an "investigating" update.
+
+## Template 3: partial outage, one feature affected
+
+> Hi [name],
+>
+> Thanks for the heads up. Exports are currently failing; the rest of the app is working normally. We are investigating and will post updates at [URL].
+>
+> Next update by [time].
+
+Naming the affected feature and the unaffected ones saves the customer from guessing. If you are unsure whether to call something degraded or down, see [degraded vs outage on a status page](/blog/degraded-vs-outage-status-page).
+
+## Template 4: follow-up after it is resolved
+
+Send this once, to the people who wrote in. Not to your whole user base, who will get the status page update or email if they subscribed.
+
+> Hi [name],
+>
+> The issue you reported is resolved as of [time]. [One sentence on what was affected and for how long.] [One sentence on the cause, only if you know it.]
+>
+> I am sorry for the disruption. If anything still looks wrong on your side, reply here and I will look at it directly.
+>
+> [Your name]
+
+If you plan a fuller write-up, link it. A short [post-incident review](/blog/post-incident-review-template-for-small-teams) with cause and prevention does more for trust than any apology wording.
+
+## Template 5: the customer asks for a refund or credit
+
+Some will. Do not decide in the middle of the incident. Acknowledge the request and set a time to answer:
+
+> Hi [name],
+>
+> Understood, and thank you for raising it. I want to look at how long you were affected before replying properly. I will get back to you by [date].
+
+Then check what actually happened to that customer. If your terms promise uptime or credits, follow them. If you have no written policy, decide one now, before the next incident, and put it somewhere you can link to. Do not invent a number on the spot because someone is angry.
+
+## Make the replies cheaper to send
+
+A few small things reduce the work on the next outage:
+
+- **Save the templates as snippets** in your email client or helpdesk, with the status page URL pre-filled.
+- **Put the status page link where users look when stuck:** the footer, the login page, your support email signature and your auto-reply.
+- **Add a one-line auto-reply** to your support address: "If something looks broken, check [status page URL] first. We post there as soon as we know."
+- **Keep a single owner for communication.** If two people are replying, they will say different things. Whoever is not fixing the problem writes the emails; if you are alone, write one status update before you reply to anyone.
+
+An auto-reply that links to the page cuts repeat questions without pretending to be a person. Keep it factual, and do not auto-reply "we are aware of the issue" on a normal day.
+
+## What to avoid
+
+- **Replying with a vague acknowledgment and no link.** "We are looking into it" alone leaves the customer with nowhere to follow progress, so they write again.
+- **Different answers in different places.** If the email says 20 minutes and the page says investigating, the page wins. Keep the status page as the source of truth and have emails point to it.
+- **Over-apologizing in the first message.** One sentence is plenty. Fixing it and being clear is what the customer wants.
+- **Promising what you cannot check.** "No data was lost" is only safe once you have confirmed it.
+
+## Doing this with Statsy
+
+If you run your page on Statsy, each service shows as operational, degraded or outage, and an incident carries a timeline of updates (investigating, identified, monitoring, resolved). Email subscribers are notified when a service's status changes, which means people who subscribed hear from you without writing in first. The Free plan includes 1 status page, 3 services and 50 email subscribers on a `yourname.statsy.page` address, with no credit card required. Pro ($15/mo) raises that to 3 pages, 10 services and 500 subscribers, and adds custom domains. Statsy does not send SMS, Slack or webhook alerts, so replies to customers who emailed you remain manual; the templates above are for that.
+
+For more on what subscriber emails should contain, see [status page email notifications](/blog/status-page-email-notifications).
+
+<CtaButton href="https://statsy.page/signup">Create a free status page →</CtaButton>
