@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-04
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before). The 12-03 post is in the sitemap.
+- Stats (GSC 2026-11-04..12-01): 2 clicks, 1503 impressions, avg position 24.3. Signups: 6 in 28d (none since 11-27), 18 total users, 6 status pages. Brand home 146 impr, 2 clicks (pos 7.1). `instatus-alternatives` 289 impr pos 7.7, 0 clicks ("instatus alternatives" 232 impr pos 7.2); maintenance post 284 impr pos 45.6; degraded-vs-outage 124 pos 19.2; how-to-tell-users 64 pos 10.8; uptime-checks 13 pos 19.6. Small queries: "application downtime" 18 impr pos 13.9, "hosted status pages" 11 impr pos 36.5. Twitter and 12-03 posts not yet in GSC; 12-01 outage not visible in the data yet.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 12-03, next allowed 12-10).
+- Result/observation: flat. Impressions +2% vs 12-03; non-brand clicks still zero.
+- Next: Monday 12-07 weekly review (check whether the twitter and 12-03 posts appear in GSC, look for an outage dip in 12-02..12-04 data). Next new post 12-10.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01 so it doesn't recur.
+
 ## 2026-12-03
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 21 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before).
 - Stats (GSC 2026-11-03..11-30): 2 clicks, 1476 impressions, avg position 24.6. Signups: 6 in 28d (11-13, 11-20, 2 on 11-23, 11-26, 11-27), 18 total users, 6 status pages. Brand home 147 impr, 2 clicks (pos 7.0). `instatus-alternatives` 323 impr pos 7.3, 0 clicks; maintenance post 301 impr pos 48.1; maintenance-message-examples 295 impr pos 35.0; degraded-vs-outage 113 pos 19.0; how-to-tell-users 59 pos 9.8; statuspage-alternatives 128 pos 22.8. New small queries: "application downtime" 16 impr pos 9.6, "hosted status pages" 11 impr pos 36.5. Twitter post not yet in GSC. 12-01 outage not visible yet.
