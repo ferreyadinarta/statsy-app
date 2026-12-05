@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-05
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-05..12-02): 2 clicks, 1549 impressions, avg position 24.0. Signups: 7 in 28d (new one 12-04), 19 total users, 7 status pages. Brand home 148 impr, 2 clicks (pos 7.1). `instatus-alternatives` 265 impr pos 8.0, 0 clicks ("instatus alternatives" 209 impr pos 7.6); maintenance post 285 impr pos 44.2; degraded-vs-outage 130 pos 19.7; how-to-tell-users 63 pos 10.6; "application downtime" 20 impr pos 13.2. Twitter and 12-03 posts still not in GSC (data ends 12-02).
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 12-03, next allowed 12-10).
+- Result/observation: flat; impressions +3% vs 12-04. Non-brand clicks still zero.
+- Next: Monday 12-07 weekly review (check twitter and 12-03 posts in GSC). Next new post 12-10.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-04
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated, canonicals correct (/demo has no self-canonical, as before). The 12-03 post is in the sitemap.
 - Stats (GSC 2026-11-04..12-01): 2 clicks, 1503 impressions, avg position 24.3. Signups: 6 in 28d (none since 11-27), 18 total users, 6 status pages. Brand home 146 impr, 2 clicks (pos 7.1). `instatus-alternatives` 289 impr pos 7.7, 0 clicks ("instatus alternatives" 232 impr pos 7.2); maintenance post 284 impr pos 45.6; degraded-vs-outage 124 pos 19.2; how-to-tell-users 64 pos 10.8; uptime-checks 13 pos 19.6. Small queries: "application downtime" 18 impr pos 13.9, "hosted status pages" 11 impr pos 36.5. Twitter and 12-03 posts not yet in GSC; 12-01 outage not visible in the data yet.
