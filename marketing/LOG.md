@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-07
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-07..12-04): 3 clicks, 1624 impressions, avg position 24.1. Signups: 7 in 28d (latest 12-04), 19 total users, 7 status pages. Brand home 149 impr, 1 click (pos 7.2). `maintenance-message-examples-for-your-website` 511 impr, 2 clicks, pos 30.9; `instatus-alternatives` 228 impr pos 9.5, 0 clicks; maintenance-announce post 285 pos 42.3; degraded-vs-outage 143 pos 19.7; statuspage-alternatives 104 pos 23.6; how-to-tell-users 66 pos 10.5; "application downtime" 22 impr pos 12.0. Twitter and 12-03 posts not yet in GSC (data ends 12-04); no dip from the 12-01 outage.
+- Did: Monday weekly review. Rewrote PLAYBOOK "Next steps" with current evidence. No content change, no build needed (marketing/ only).
+- Why: weekly cap (last post 12-03, next allowed 12-10).
+- Result/observation: impressions +13% over 4 weeks; the only non-brand clicks are on the template-style maintenance examples post, so favour copy-paste example posts. Instatus rewrites still yield no clicks.
+- Next: 12-10 new post (example/template style, intent web-checked; competitor facts fetched same run); add internal links to maintenance-message-examples; recheck twitter and email-reply posts in GSC.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-06
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-06..12-03): 2 clicks, 1598 impressions, avg position 24.2. Signups: 7 in 28d (latest 12-04), 19 total users, 7 status pages. Brand home 147 impr, 1 click (pos 7.2). First non-brand click: `maintenance-message-examples-for-your-website` 473 impr, 1 click, pos 31.4. `instatus-alternatives` 248 impr pos 9.0, 0 clicks; maintenance post 285 impr pos 43.1; degraded-vs-outage 138 pos 20.1; how-to-tell-users 65 pos 10.3; "application downtime" 21 impr pos 12.6. Twitter and 12-03 posts still not in GSC (data ends 12-03).

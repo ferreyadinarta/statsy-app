@@ -59,24 +59,21 @@ emails and churn during outages.
   shown the 5 posts published 09-29..10-02 (only how-to-tell-users shows, 1 impr
   at pos 32). Judging them before ~mid-October is premature. Signups: 1 in 28d.
 
-## Next steps (set 2026-11-30, weekly review)
-- Cap: max 1 new post per week while data is thin. Last post 12-03; next allowed 12-10.
-  18 posts now; volume is not the bottleneck.
-- Evidence (GSC 10-31..11-27): 1443 impr (+18% vs 10-23..11-20 window), 2 clicks (both brand), avg pos 23.4,
-  6 signups in 28d as of 11-28 (source unknown; signups endpoint returned db_failed today). Non-brand clicks across 7+ weeks: 0.
-- `instatus-alternatives`: 383 impr, pos 6.9, 0 clicks after two rewrites. Stop tweaking unless pos <=4.
-- What worked: narrow how-to posts reach pos 10-20 in ~2 weeks; maintenance-message-examples climbed 19.8 -> 35.5 with
-  210 impr. What didn't: any of them producing clicks. Head queries ("maintenance message", "scheduled maintenance") give impressions at pos 55-70 only.
-- Conclusion: on-site content alone is not converting to clicks at this authority level. Biggest lever is
-  off-site (X, Indie Hackers, directories, "alternatives" listings); only Ferrey can do it, so keep it in
-  NEEDS FERREY. Content meanwhile: fewer, better posts + internal links, and queries that name a tool.
-- 12-03 post: check twitter post's GSC appearance first; then pick from candidates below.
-- Candidate topics (web-check intent first; competitor claims need sources fetched same run):
-  "status page for a SaaS with paying customers", "how to write a status page message for partial outage",
-  an alternatives post for another named tool (observed: "atatus alternatives" 3 impr pos 3.3;
-  "statuspage pricing" 27 impr pos 57). Small observed queries: "30 second uptime checks" (6 impr, pos 20.7).
-- UptimeRobot angle skipped 11-26: sources conflict on whether the free plan bans commercial use; don't write about it without the live terms page (uptimerobot.com/terms) read in the same run.
-- Verified 11-28 from GitHub READMEs: Uptime Kuma = MIT, self-hosted, built-in monitoring, multiple status pages, custom domains (rows OK). Cachet = self-hosted status page; README describes no monitoring (cell now says "Not described in its README"); license is a custom source-available one, so don't call it "open source". Still unverified: Statping mention in status-page-for-indie-developers.
+## Next steps (set 2026-12-07, weekly review)
+- Cap: max 1 new post per week while data is thin. Last post 12-03; next allowed 12-10. 19 posts; volume is not the bottleneck.
+- Evidence (GSC 11-07..12-04): 1624 impr (+13% vs 10-31..11-27 window), 3 clicks (1 brand, 2 on
+  `maintenance-message-examples-for-your-website`: 511 impr, pos 30.9), avg pos 24.1. 7 signups in 28d, 19 total users (source unknown, not attributable to search).
+  First non-brand clicks ever came from the template-style post: copy-paste examples beat explainers on clicks.
+- `instatus-alternatives`: 228 impr, pos 9.5, 0 clicks after two rewrites. Stop tweaking unless pos <=4.
+- The 12-01 Vercel outage did not dent GSC data (checked through 12-04). Twitter (11-26) and email-reply (12-03) posts not in GSC yet (data ends 12-04); recheck ~12-10.
+- Working pattern: narrow how-to posts reach pos 10-20 in ~2 weeks; template/example posts get impressions AND clicks. Head queries
+  ("maintenance message") give impressions only at pos 40-70.
+- Biggest lever is off-site (X, Indie Hackers, directories, "alternatives" listings); only Ferrey can do it, keep it in NEEDS FERREY.
+- Next post (12-10): template/example-style post, e.g. "status page message for partial outage" examples, or an alternatives
+  post for a named tool (competitor facts fetched same run). Add internal links to maintenance-message-examples from related posts.
+- Other candidates: "status page for a SaaS with paying customers"; "30 second uptime checks" (5 impr, pos 19.6); "application downtime" (22 impr, pos 12).
+- UptimeRobot angle skipped: read uptimerobot.com/terms in the same run before writing.
+- Verified 11-28 from GitHub READMEs: Uptime Kuma = MIT, self-hosted, monitoring, multiple status pages, custom domains. Cachet = self-hosted, custom source-available license (not "open source"), README describes no monitoring. Unverified: Statping mention in status-page-for-indie-developers.
 
 ## Experiments
 | Started | Hypothesis | Measure | Result |
