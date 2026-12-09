@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-09
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-09..12-06): 3 clicks, 1701 impressions, avg position 24.1. Signups: 9 since 11-11 (2 on 12-08), 21 total users, 9 status pages. Brand home 178 impr, 1 click (pos 7.2). `maintenance-message-examples-for-your-website` 595 impr, 2 clicks, pos 31; `instatus-alternatives` 186 impr pos 9.8, 0 clicks; maintenance-announce 288 pos 40; degraded-vs-outage 156 pos 19.3; how-to-tell-users 66 pos 11.9; "application downtime" 24 impr pos 14.9. Twitter and 12-03 posts still not in GSC.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 12-03, next allowed 12-10).
+- Result/observation: impressions +3% vs 12-08; two new signups on 12-08, source unknown.
+- Next: 12-10 new example/template-style post (web-check intent; competitor facts fetched same run); add internal links to maintenance-message-examples from related posts.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-08
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-08..12-05): 3 clicks, 1649 impressions, avg position 24.0. Signups: 7 in 28d (latest 12-04), 19 total users, 7 status pages. Brand home 159 impr, 1 click (pos 7.2). `maintenance-message-examples-for-your-website` 548 impr, 2 clicks, pos 30.9; `instatus-alternatives` 210 impr pos 9.5, 0 clicks; maintenance-announce 285 pos 40.7; degraded-vs-outage 151 pos 19.3; how-to-tell-users 63 pos 10.8; "application downtime" 22 impr pos 12.0. Twitter and 12-03 email-reply posts still not in GSC (data ends 12-05).
