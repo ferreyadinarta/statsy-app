@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-10
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-10..12-07): 3 clicks, 1735 impressions, avg position 23.9. Signups: 9 in 28d (2 on 12-08), 21 total users, 9 status pages. Brand 185 impr (pos 5.9); `maintenance-message-examples-for-your-website` 643 impr, 2 clicks, pos 30.3; `instatus-alternatives` 164 impr pos 10.1, 0 clicks; degraded-vs-outage 167 pos 19; maintenance-announce 280 pos 39; how-to-tell-users 68 pos 11.7. Twitter and 12-03 posts still not in GSC (data ends 12-07). "website downtime message" 26 impr pos 54.7, "application downtime" 25 impr pos 14.3.
+- Did: new post `content/blog/status-page-outage-message-examples.mdx` (~1300 words, 9 scenario messages: app down, login, slow, third-party provider, payments, delayed email, single feature, monitoring, resolved). Backlinks added from `maintenance-message-examples-for-your-website.mdx` and `what-to-write-in-a-status-page-incident-update.mdx`; the post links to 5 older posts. Build fails only on the known Supabase-env error (/login); lint = same 8 errors / 7 warnings; all frontmatter parses, descriptions <=160.
+- Why: cap allows (last post 12-03). Example/template posts are the only ones earning non-brand clicks. Web search of "website down message examples" shows a crowded SERP (generic "message to customers" posts), so I angled to status-page wording by scenario (provider down, payments, delayed email), which the first-page results did not organise by. No competitor claims; Statsy claims checked against FACTS.md. Intent/volume unverified: experiment.
+- Result/observation: see push/verification below.
+- Next: confirm live + IndexNow. No new post until 12-17. Recheck twitter, email-reply and this post in GSC around 12-14. If still nothing from search clicks, consider more template-style posts or an alternatives post with fresh competitor facts.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-09
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-09..12-06): 3 clicks, 1701 impressions, avg position 24.1. Signups: 9 since 11-11 (2 on 12-08), 21 total users, 9 status pages. Brand home 178 impr, 1 click (pos 7.2). `maintenance-message-examples-for-your-website` 595 impr, 2 clicks, pos 31; `instatus-alternatives` 186 impr pos 9.8, 0 clicks; maintenance-announce 288 pos 40; degraded-vs-outage 156 pos 19.3; how-to-tell-users 66 pos 11.9; "application downtime" 24 impr pos 14.9. Twitter and 12-03 posts still not in GSC.

@@ -1,0 +1,125 @@
+---
+title: "Status Page Outage Message Examples: 9 Scenarios You Can Copy"
+description: "Copy-paste status page messages for common outages: login failures, slow pages, a third-party provider down, failing payments, delayed emails and more."
+quickAnswer: "A good outage message on a status page names what users cannot do, says whether it is still happening, and promises the next update time. Below are nine ready-to-edit messages for common small-team incidents, from login failures to a third-party provider outage."
+date: "2026-12-10"
+author: "Statsy"
+tags: ["status-page", "incident-communication", "templates"]
+---
+
+<QuickAnswer>
+A good outage message on a status page names what users cannot do, says whether it is still happening, and promises the next update time. Below are nine ready-to-edit messages for common small-team incidents, from login failures to a third-party provider outage.
+</QuickAnswer>
+
+Most incident-message advice is generic: "be transparent, be timely". That is true, but it does not help when your payment webhook has stopped firing and you have to write something in the next five minutes.
+
+This post is a set of messages by scenario. Each one is the first update you would post, written in plain language, with the blanks marked. If you want the full four-stage flow (investigating, identified, monitoring, resolved) with a worked timeline, read [what to write in a status page incident update](/blog/what-to-write-in-a-status-page-incident-update). This post is the companion: the opening message for situations you are likely to hit.
+
+## The pattern behind every message
+
+Each template below follows the same shape:
+
+1. **What users cannot do**, in their words. "Logging in" not "authentication service degradation".
+2. **Scope.** Everyone, some users, one feature.
+3. **What you are doing**, in one clause. No guessing at the cause.
+4. **When the next update comes.** A clock time with a timezone, not "soon".
+
+Replace the bracketed parts and keep the rest short. If you are unsure whether the status should be degraded or outage, see [degraded vs outage](/blog/degraded-vs-outage-status-page): the short test is whether users can still complete the main task.
+
+## 1. The whole app is unreachable
+
+Status: outage. Stage: investigating.
+
+> **App unavailable**
+> The app is not loading for any users. We are investigating and will post an update by [HH:MM UTC].
+
+Do not add a cause yet. If the site is fully down, your first message is allowed to be two sentences.
+
+## 2. Login or sign-up is failing
+
+Status: outage on the login service (or degraded if only some attempts fail).
+
+> **Some users cannot log in**
+> Logging in is failing for some users. If you are already logged in, the app should keep working. We are looking into it and will update by [HH:MM UTC].
+
+The "already logged in" line is worth the extra sentence. It answers the question most people have: is my current session at risk?
+
+## 3. The app is slow, but working
+
+Status: degraded.
+
+> **Pages loading slowly**
+> The app is working, but pages are slower than usual. Nothing should fail, though some actions may take longer. We are looking into the cause and will update by [HH:MM UTC].
+
+This is the message most small teams skip because "it is not really down". Posting it early cuts down on "is it just me?" emails. Our post on [replying to customer emails during an outage](/blog/how-to-reply-to-customer-emails-during-an-outage) covers the ones that still arrive.
+
+## 4. A third-party provider is down
+
+Your hosting, database, email or payment provider has an incident. Your app is affected, but you did not cause it.
+
+> **Issue with an upstream provider**
+> One of our infrastructure providers is having an incident, and it is affecting [what users see: e.g. file uploads]. We cannot fix this ourselves, but we are watching their status and will post here as soon as things change. Next update by [HH:MM UTC].
+
+Name the provider only if you are sure it is the cause, and only after you have checked their own status page. If you are wrong, you have to walk it back publicly. Saying "an upstream provider" is accurate and enough.
+
+## 5. Payments or checkout are failing
+
+Status: outage on the checkout or billing service.
+
+> **Checkout not working**
+> Payments are failing for new purchases. Existing subscriptions are not affected. If you were charged and did not get a confirmation, do not pay again: we will reconcile every payment once this is fixed. Next update by [HH:MM UTC].
+
+Only claim that existing subscriptions are unaffected once you have checked. If you cannot confirm it yet, drop that sentence instead of guessing. The line about not paying twice is the most valuable one here: it prevents duplicate charges and refund requests.
+
+## 6. Emails or notifications are delayed
+
+Status: degraded.
+
+> **Delayed emails**
+> Emails from [product] are arriving late. The app itself is working normally. We will update by [HH:MM UTC] with an estimate for the backlog.
+
+If your users depend on password-reset or sign-in emails, say so, and tell them to wait before requesting another one. Repeated requests make a backlog worse.
+
+## 7. A single feature is broken
+
+Status: degraded on that service, if you track it as one.
+
+> **[Feature] not working**
+> [Feature] is currently failing. The rest of the app works as normal. We are working on a fix and will update by [HH:MM UTC].
+
+This is a good use of per-service status. If you list services separately, one row can go yellow or red while the others stay green, and users can tell at a glance what is affected. [What services to list on your status page](/blog/what-services-to-list-on-your-status-page) has ideas for how to split things up.
+
+## 8. A fix is in, and you are watching it
+
+Stage: monitoring.
+
+> **Fix applied, monitoring**
+> We have applied a fix and [feature] is working again. We are watching it for the next [30 minutes] to make sure it holds. Next update by [HH:MM UTC].
+
+"Monitoring" is the stage people skip, then reopen incidents they closed too early. Staying in monitoring for a set period shows you are not declaring victory on a guess.
+
+## 9. Resolved
+
+Stage: resolved.
+
+> **Resolved**
+> [Feature] has been working normally since [HH:MM UTC]. The issue affected [who/what] for about [duration]. [One sentence on the cause, if known and safe to share.] We will publish a short write-up by [date].
+
+Keep the cause to what you actually know. If the full story is not clear, say so and promise the write-up instead. A [post-incident review](/blog/post-incident-review-template-for-small-teams) does not need to be long to be useful.
+
+## What to avoid in any of them
+
+- **"We are experiencing issues."** It could mean anything. Say what users cannot do.
+- **"Should be fixed shortly."** You are guessing, and users remember it when you are wrong. Promise an update time instead.
+- **Blame.** Even when it is a provider, keep the tone factual.
+- **Silence between updates.** If nothing has changed by the promised time, post "no change, still investigating, next update at [time]". It takes ten seconds and it keeps people from emailing.
+
+## Posting these with Statsy
+
+On Statsy you can paste these into an incident on your status page and move it through the stages: investigating, identified, monitoring, resolved. Subscribers get an email when the status changes. Per-service status (operational, degraded, outage) lets you show one feature as broken while the rest stay green.
+
+The Free plan is $0 with no credit card: one status page, three services, up to 50 email subscribers, a Statsy subdomain and checks every five minutes. Pro is $15/month for three pages, ten services, 500 subscribers, one-minute checks and a custom domain.
+
+Whichever tool you use, write the messages above into a note now. The worst time to word an outage message is during the outage.
+
+If you want a place to post them, you can [create a free status page on Statsy](https://statsy.page/signup).
