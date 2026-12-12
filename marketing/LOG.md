@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-12
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-12..12-09): 5 clicks, 1859 impressions, avg position 23.8. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 204 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 785 impr, 2 clicks, pos 29.7; maintenance-announce 282 impr, 1 click (first for that page), pos 36.5; degraded-vs-outage 181 pos 18.7; instatus-alternatives 136 pos 10.7, 0 clicks; how-to-tell-users 71 pos 10.5; statuspage-alternatives 87 pos 23.1. "application downtime" 28 impr pos 13.2. Twitter, email-reply and 12-10 posts still not in byPage (data ends 12-09).
+- Did: no content change (log-only run; Saturday).
+- Why: weekly cap (last post 12-10, next allowed 12-17).
+- Result/observation: impressions +3.5% vs 12-11, clicks 3 -> 5 over the window. No build needed (marketing/ only).
+- Next: 12-14 Monday weekly review (check twitter, email-reply, outage-message-examples in GSC). 12-17 new example/template post or "application downtime" angle.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-11
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC to ~12-08): 4 clicks, 1796 impressions, avg position 24.0. Signups: 10 in 28d (latest 12-10), 22 total users, 10 status pages. Brand 198 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 719 impr, 2 clicks, pos 30.6; degraded-vs-outage 173 pos 19; maintenance-announce 274 pos 37.7; instatus-alternatives 152 pos 10.5, 0 clicks; how-to-tell-users 68 pos 10.8. "application downtime" 26 impr pos 14.2.
