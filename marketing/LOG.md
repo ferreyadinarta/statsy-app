@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-13
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-13..12-10): 5 clicks, 1894 impressions, avg position 23.7. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 204 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 829 impr, 2 clicks, pos 29.3; maintenance-announce 274 impr, 1 click, pos 36.1; degraded-vs-outage 189 pos 18.5; instatus-alternatives 126 pos 11.0, 0 clicks; how-to-tell-users 76 pos 10.2. "application downtime" 29 impr pos 12.9.
+- Did: no content change (log-only run; Sunday).
+- Why: weekly cap (last post 12-10, next allowed 12-17).
+- Result/observation: impressions +1.9% vs 12-12, flat otherwise. Data ends 12-10, so the 12-10 post is only just starting to show.
+- Next: 12-14 Monday weekly review (check twitter, email-reply, outage-message-examples in GSC). 12-17 new example/template post or "application downtime" angle.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-12
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-12..12-09): 5 clicks, 1859 impressions, avg position 23.8. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 204 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 785 impr, 2 clicks, pos 29.7; maintenance-announce 282 impr, 1 click (first for that page), pos 36.5; degraded-vs-outage 181 pos 18.7; instatus-alternatives 136 pos 10.7, 0 clicks; how-to-tell-users 71 pos 10.5; statuspage-alternatives 87 pos 23.1. "application downtime" 28 impr pos 13.2. Twitter, email-reply and 12-10 posts still not in byPage (data ends 12-09).
