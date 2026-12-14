@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-14
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 23 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-14..12-11): 5 clicks, 1928 impressions, avg position 23.8. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 202 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 888 impr, 2 clicks, pos 29.1; maintenance-announce 265 impr, 1 click, pos 35.7; degraded-vs-outage 196 pos 18.8; instatus-alternatives 110 pos 11.9, 0 clicks; how-to-tell-users 73 pos 10.3; statuspage-alternatives 85 pos 22.2; where-to-host 28 pos 30.8. "application downtime" 30 impr pos 12.6.
+- Did: Monday weekly review. Rewrote PLAYBOOK "Next steps". No content change, no build needed (marketing/ only).
+- Why: weekly cap (last post 12-10, next allowed 12-17); review due.
+- Result/observation: impressions up ~19% over 4 weeks, clicks flat at ~5. Twitter, email-reply and outage-examples posts still not in GSC byPage (data ends 12-11). Instatus and how-to-tell-users sit at pos ~10-12 with 0 clicks despite rewrites.
+- Next: 12-17 new post in the maintenance/outage copy-paste style on a long-tail variant seen in byQuery; recheck the three newest posts in GSC.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-13
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-13..12-10): 5 clicks, 1894 impressions, avg position 23.7. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 204 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 829 impr, 2 clicks, pos 29.3; maintenance-announce 274 impr, 1 click, pos 36.1; degraded-vs-outage 189 pos 18.5; instatus-alternatives 126 pos 11.0, 0 clicks; how-to-tell-users 76 pos 10.2. "application downtime" 29 impr pos 12.9.
