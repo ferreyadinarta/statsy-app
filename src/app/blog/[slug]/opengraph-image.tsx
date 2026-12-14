@@ -1,19 +1,28 @@
 import { ImageResponse } from "next/og";
-import { getPost } from "@/lib/blog";
+import { getAllPosts, getPost } from "@/lib/blog";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+// Prerender at build time.
+export async function generateStaticParams() {
+  const posts = await getAllPosts();
+  return posts.map((post) => ({ slug: post.slug }));
+}
 
 // Load a Google Font as TTF (old UA forces ttf, not woff2 which satori can't parse).
 async function loadGoogle(family: string, weight: number): Promise<ArrayBuffer | null> {
   try {
     const css = await fetch(
       `https://fonts.googleapis.com/css2?family=${family}:wght@${weight}`,
-      { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; rv:10.0) Gecko/20100101 Firefox/10.0" } }
+      {
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; rv:10.0) Gecko/20100101 Firefox/10.0" },
+        cache: "force-cache",
+      }
     ).then((r) => r.text());
     const match = css.match(/src:\s*url\((https:\/\/[^)]+?)\)\s*format\(['"](?:truetype|opentype|woff)['"]\)/);
     if (!match) return null;
-    return await fetch(match[1]).then((r) => r.arrayBuffer());
+    return await fetch(match[1], { cache: "force-cache" }).then((r) => r.arrayBuffer());
   } catch {
     return null;
   }

@@ -180,15 +180,22 @@ export const config = {
     // Only exclude routes that never read x-user-id / x-user-email: the proxy
     // strips client-supplied values of those headers to prevent spoofing.
     matcher: [
-        "/((?!api/run-checks$|api/health$|api/badge/|badge/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
-        // Badges skip the proxy on the main hosts only. Subdomains and custom
-        // domains still need it for host-based routing.
+        "/((?!api/run-checks$|api/health$|api/badge/|badge/|blog(?:/|$)|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+        // Skipped on main hosts only; subdomains and custom domains need routing.
         {
             source: "/badge/:path*",
             missing: [{ type: "host", value: "(statsy\\.page|statsy-app\\.vercel\\.app)" }],
         },
         {
             source: "/api/badge/:path*",
+            missing: [{ type: "host", value: "(statsy\\.page|statsy-app\\.vercel\\.app)" }],
+        },
+        {
+            source: "/blog/:path*",
+            missing: [{ type: "host", value: "(statsy\\.page|statsy-app\\.vercel\\.app)" }],
+        },
+        {
+            source: "/(robots\\.txt|sitemap\\.xml|llms\\.txt)",
             missing: [{ type: "host", value: "(statsy\\.page|statsy-app\\.vercel\\.app)" }],
         },
     ],

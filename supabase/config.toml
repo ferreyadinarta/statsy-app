@@ -1,0 +1,4 @@
+[functions.run-checks]
+# Authenticated with CRON_SECRET instead of a JWT.
+verify_jwt = false
+entrypoint = "./functions/run-checks/index.js"

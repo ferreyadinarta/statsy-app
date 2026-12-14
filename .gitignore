@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Local-only Claude superpowers planning docs (not tracked)
 docs/superpowers/
+
+# supabase cli
+supabase/.temp/
