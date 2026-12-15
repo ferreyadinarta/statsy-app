@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-15
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs (incl. /demo): 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-15..12-12): 6 clicks, 1912 impressions, avg position 24.2. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 201 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 922 impr, 3 clicks, pos 29.2; maintenance-announce 254 impr, 1 click, pos 35.9; degraded-vs-outage 178 pos 19.6; instatus-alternatives 90 pos 12.5, 0 clicks; how-to-tell-users 70 pos 10.4; statuspage-alternatives 84 pos 21.9. "application downtime" 31 impr pos 12.3; "status page" 93 impr pos 24.9; "planned maintenance message" 51 impr pos 53.8; "system downtime notification" 9 impr pos 4.7.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 12-10, next allowed 12-17).
+- Result/observation: impressions flat vs 12-14; maintenance-examples page got a third click. Twitter, email-reply and outage-examples posts still absent from GSC byPage (data ends 12-12), except none of them shows at all, which is worth watching: if still absent by 12-20, check indexing status (URL Inspection is a Ferrey-only action).
+- Next: 12-17 new example/template post on a long-tail variant (e.g. "scheduled maintenance notice" pos 18, "temporarily down for maintenance message" pos 14, "maintenance page examples"), web-check intent first.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01. Optionally run URL Inspection in Search Console on the 11-26, 12-03 and 12-10 posts and request indexing.
+
 ## 2026-12-14
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 23 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-14..12-11): 5 clicks, 1928 impressions, avg position 23.8. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 202 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 888 impr, 2 clicks, pos 29.1; maintenance-announce 265 impr, 1 click, pos 35.7; degraded-vs-outage 196 pos 18.8; instatus-alternatives 110 pos 11.9, 0 clicks; how-to-tell-users 73 pos 10.3; statuspage-alternatives 85 pos 22.2; where-to-host 28 pos 30.8. "application downtime" 30 impr pos 12.6.
