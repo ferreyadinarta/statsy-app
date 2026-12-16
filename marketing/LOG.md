@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-16
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 23 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
+- Stats (GSC 2026-11-16..12-13): 6 clicks, 1954 impressions, avg position 24.3. Signups: 10 in 28d (latest 12-15), 23 total users, 9 status pages. Brand 200 impr (pos 6.0, 2 clicks); `maintenance-message-examples-for-your-website` 963 impr, 3 clicks, pos 29.2; maintenance-announce 256 impr, 1 click, pos 35.8; degraded-vs-outage 173 pos 19.4; instatus-alternatives 75 pos 12.9, 0 clicks; how-to-tell-users 77 pos 10.2. "application downtime" 32 impr pos 11.9.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 12-10, next allowed 12-17).
+- Result/observation: first appearance in byPage of the email-reply post (3 impr, pos 2.3, tiny sample); status-page-email-notifications 4 impr pos 4.8; Twitter and outage-examples posts still absent (data ends 12-13).
+- Next: 12-17 new example/template post on a long-tail variant (e.g. "scheduled maintenance notice", "temporarily down for maintenance message", "application downtime"); web-check intent first.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01. Optionally request indexing for the 11-26 and 12-10 posts in Search Console.
+
 ## 2026-12-15
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 22 sitemap URLs (incl. /demo): 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-15..12-12): 6 clicks, 1912 impressions, avg position 24.2. Signups: 9 in 28d (latest 12-10), 22 total users, 9 status pages. Brand 201 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 922 impr, 3 clicks, pos 29.2; maintenance-announce 254 impr, 1 click, pos 35.9; degraded-vs-outage 178 pos 19.6; instatus-alternatives 90 pos 12.5, 0 clicks; how-to-tell-users 70 pos 10.4; statuspage-alternatives 84 pos 21.9. "application downtime" 31 impr pos 12.3; "status page" 93 impr pos 24.9; "planned maintenance message" 51 impr pos 53.8; "system downtime notification" 9 impr pos 4.7.
