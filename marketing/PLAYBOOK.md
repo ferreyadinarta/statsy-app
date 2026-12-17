@@ -60,7 +60,7 @@ emails and churn during outages.
   at pos 32). Judging them before ~mid-October is premature. Signups: 1 in 28d.
 
 ## Next steps (set 2026-12-14, weekly review)
-- Cap: max 1 new post per week while data is thin. Last post 12-10; next allowed 12-17. 20 posts; volume is not the bottleneck.
+- Cap: max 1 new post per week while data is thin. Last post 12-17; next allowed 12-24. 20 posts; volume is not the bottleneck.
 - Evidence (GSC 11-14..12-11): 1928 impr (+19% vs 11-13..12-10 window start 4 weeks ago ~1624), 5 clicks (2 brand, 2 on
   `maintenance-message-examples-for-your-website` at 888 impr pos 29.1, 1 on `how-to-announce-scheduled-maintenance-to-users`), avg pos 23.8.
   9 signups in 28d, 22 total users; source unknown, not attributable to search.
@@ -91,6 +91,7 @@ emails and churn during outages.
 | 2026-11-26 | New post `status-page-vs-twitter-for-outage-updates.mdx` will reach page 1-2 for "status page vs twitter" / outage-communication channel queries (only vendor generic posts found) | Position/impressions in byPage | Pending; published 2026-11-26 |
 | 2026-12-03 | New post `how-to-reply-to-customer-emails-during-an-outage.mdx` will reach page 1-2 for outage customer-reply / support-email-template queries (only vendor generic posts found) | Position/impressions in byPage | Pending; published 2026-12-03 |
 | 2026-12-10 | New post `status-page-outage-message-examples.mdx` (scenario-based copy-paste outage messages) will reach page 1-3 for status page / outage message example queries and earn clicks like the maintenance examples post | Position/impressions/clicks in byPage | Pending; published 2026-12-10 |
+| 2026-12-17 | New post `how-to-build-a-maintenance-page-503.mdx` (technical 503 + Retry-After how-to) will reach page 1-3 for maintenance page queries and earn clicks like the maintenance examples post | Position/impressions/clicks in byPage | Pending; published 2026-12-17 |
 | 2026-10-02 | New post `status-page-vs-uptime-monitoring.mdx` will rank for "status page vs uptime monitoring" / "do I need both" phrasing — competitive query (statuspage.me has a near-identical angle) but matches audience pitch tightly | Position/impressions for those phrases in seo-stats byQuery | Pending — published 2026-10-02, no data yet |
 
 ## Target keywords

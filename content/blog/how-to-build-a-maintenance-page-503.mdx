@@ -1,0 +1,119 @@
+---
+title: "How to Build a Maintenance Page: 503 Status, Retry-After and Copy"
+description: "How to set up a maintenance page that returns HTTP 503 with a Retry-After header, what to put on it, and how to check it works before you take the site down."
+quickAnswer: "A maintenance page should return HTTP 503 (not 200) with a Retry-After header, so browsers, monitors and API clients can tell the downtime is temporary. Serve a small static page that works without your backend, says what is affected and when you expect to be back, and link to a status page hosted elsewhere."
+date: "2026-12-17"
+author: "Statsy"
+tags: ["scheduled-maintenance", "maintenance-page", "how-to"]
+---
+
+<QuickAnswer>
+A maintenance page should return HTTP 503 (not 200) with a Retry-After header, so browsers, monitors and API clients can tell the downtime is temporary. Serve a small static page that works without your backend, says what is affected and when you expect to be back, and link to a status page hosted elsewhere.
+</QuickAnswer>
+
+Most "down for maintenance" pages are a nice-looking HTML file served with a `200 OK`. To a human that looks fine. To everything else (your uptime monitor, API clients, search crawlers, load balancers) it says the site is healthy and this is the content. That causes real problems: your monitor stays green during planned downtime, API clients try to parse an HTML page as JSON, and a crawler can treat the maintenance text as your actual page.
+
+This post covers the technical side of a maintenance page. For the wording, see [maintenance message examples](/blog/maintenance-message-examples-for-your-website), which has copy-paste templates.
+
+## Use 503, not 200
+
+HTTP has a status code for exactly this. Per [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503), `503 Service Unavailable` is for temporary conditions, and common causes are a server being down for maintenance or overloaded. MDN also says a user-friendly page explaining the problem should be sent along with it.
+
+So the response has two parts: the 503 status for machines, and an HTML body for people.
+
+## Add a Retry-After header
+
+MDN says the [`Retry-After`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Retry-After) header should contain the estimated time for recovery, if possible. It accepts either a number of seconds or an HTTP date:
+
+```
+HTTP/1.1 503 Service Unavailable
+Retry-After: 3600
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-store
+```
+
+Two caveats. First, client support is uneven: some well-behaved clients and crawlers honor it, many browsers ignore it. Treat it as a hint, not a guarantee, and keep the human-readable end time on the page itself. Second, if you don't know how long the work will take, give a conservative estimate and update it, or leave the header out rather than guess low.
+
+The `Cache-Control: no-store` line matters. MDN warns that 503 responses usually shouldn't be cached, because clients may keep seeing the old error page after you've fixed things.
+
+## Three ways to serve it
+
+**1. A reverse proxy or web server (nginx, Caddy, Apache).** Serve a static HTML file for every request while a flag file exists or a config switch is on. The page should be one self-contained file, with inline CSS and no calls to your own API, database or JavaScript bundle, because those may be the things you are taking down. In nginx you typically return 503 and point `error_page 503` at the static file. One known gotcha: `add_header` does not always attach to error responses the way you expect, so check the actual response headers rather than assuming (see "Test it" below).
+
+**2. A CDN or edge rule.** Cloudflare, for example, [documents a maintenance snippet](https://developers.cloudflare.com/rules/snippets/examples/maintenance) that serves a custom HTML page with a 503 and a Retry-After value. The advantage is that the page is served even when your origin is completely offline. Whichever provider you use, the pattern is the same: match all requests, return a fixed body, status 503, a Retry-After header.
+
+**3. Your hosting platform.** Platforms that run your app (Vercel, Netlify, Render, Fly.io and similar) have different features for this, and they change often. If yours has a built-in maintenance mode, check that it returns a real 503 and not a 200 page. If it doesn't, an edge rule in front of it (option 2) is usually the simplest route.
+
+Whatever you pick, write down how to switch it on and off. The most common maintenance-page failure is forgetting to turn it off.
+
+## What to put on the page
+
+Keep the body short. The facts that matter:
+
+- **What is affected.** The whole site, just the dashboard, or API requests.
+- **When you expect to be back**, as a time range in UTC. "Back by 03:00 UTC" beats "soon".
+- **Whether data is safe**, if there's any doubt a user would have.
+- **Where to get updates**: a link to a status page that is hosted somewhere other than the thing you are taking down.
+
+A minimal version:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Down for scheduled maintenance</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 32rem;
+           margin: 4rem auto; padding: 0 1rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>We're down for scheduled maintenance</h1>
+  <p>The site is temporarily unavailable while we upgrade our database.
+     We expect to be back by 03:00 UTC. Your data is not affected.</p>
+  <p>Updates: <a href="https://status.example.com">status.example.com</a></p>
+</body>
+</html>
+```
+
+Add `<meta name="robots" content="noindex">` only if you plan a long outage and want to be explicit, but don't rely on it; the 503 does the main work.
+
+## Don't forget the non-browser clients
+
+If you have an API, a 503 HTML page is still the wrong body for API routes. Return JSON with the same 503 status and Retry-After header, for example `{"error": "maintenance", "retry_after": 3600}`, so client code can back off instead of choking on markup.
+
+Webhooks you send are a separate case: pause them, or queue them for after the window, rather than letting them fail against a down receiver.
+
+## Make monitoring agree with reality
+
+If you monitor your site with an HTTP check, a correct 503 will show as down, which is accurate: users can't use the site. What you don't want is a noisy surprise. Tell people the window is coming through a status page, and mark the window as maintenance rather than an outage, so the record shows planned work and not a failure. For the timing and channels, see [how to announce scheduled maintenance to users](/blog/how-to-announce-scheduled-maintenance-to-users).
+
+## Test it before the window
+
+Don't wait until you're mid-upgrade. With the maintenance mode on in staging, or for a path you can safely isolate:
+
+```
+curl -I https://your-site.example/
+```
+
+Check three things: the status line says 503, the `Retry-After` header is present, and the page renders in a browser with your backend stopped. Then load it on your phone, over mobile data, to rule out anything cached.
+
+After the work, turn it off and run the same `curl -I` to confirm you're back to 200.
+
+## A short checklist
+
+1. Returns 503, not 200.
+2. Retry-After set (or consciously omitted).
+3. `Cache-Control: no-store`.
+4. Self-contained page, no dependency on what's down.
+5. End time in UTC, link to an external status page.
+6. API routes return JSON with 503.
+7. Off-switch written down and tested.
+
+## Where Statsy fits
+
+The maintenance page tells people who show up at your URL. A status page tells everyone else, before and during the window. On Statsy you can schedule a maintenance window once, and it appears on your public status page and subscribers get email alerts on status change. The free plan includes one status page, three services and up to 50 email subscribers, with no credit card required. Your status page is hosted separately from your own site, so you can link to it from the maintenance page.
+
+<CtaButton href="https://statsy.page/signup">Create a free status page →</CtaButton>
