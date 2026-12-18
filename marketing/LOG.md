@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-18
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 23 sitemap URLs: 200 for Googlebot UA, no cf-mitigated. The 503 post matches "noindex" only because its body text discusses the meta tag (no robots meta on the page).
+- Stats (GSC 2026-11-18..12-15): 7 clicks, 2090 impressions, avg position 23.7. Signups: 9 in 28d (latest 12-15), 23 total users, 9 status pages. Brand 199 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 1074 impr, 3 clicks, pos 28.2; maintenance-announce 232 impr, 1 click, pos 35.4; degraded-vs-outage 167 pos 18.2; instatus-alternatives 76 pos 13.1; how-to-tell-users 77 pos 10.2; post-incident-review-template 27 impr, 1 click, pos 15.7 (first click). email-reply post now shows: 22 impr pos 5.4. "application downtime" 31 impr pos 12.2.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 12-17, next allowed 12-24).
+- Result/observation: impressions +3.5% vs 12-17, clicks 6 -> 7. Twitter and outage-examples posts still absent from byPage (data ends 12-15); the 503 post too (only 1 day of data).
+- Next: 12-24 new post (long-tail maintenance/outage copy-paste variant or "application downtime"); recheck the newest posts in GSC ~12-21.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Also: find out why Vercel disabled the deployment on 12-01. Optionally request indexing in Search Console for the 11-26, 12-10 and 12-17 posts.
+
 ## 2026-12-17
 - Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all 23 sitemap URLs: 200 for Googlebot UA, no noindex, no cf-mitigated.
 - Stats (GSC 2026-11-17..12-14): 6 clicks, 2018 impressions, avg position 24.1. Signups: 10 in 28d (latest 12-15), 23 total users, 9 status pages. Brand 198 impr (pos 5.9, 2 clicks); `maintenance-message-examples-for-your-website` 1013 impr, 3 clicks, pos 29.1; maintenance-announce 255 impr, 1 click, pos 34.7; degraded-vs-outage 170 pos 19.1; instatus-alternatives 72 pos 13.4, 0 clicks; how-to-tell-users 77 pos 10.2. email-reply post 12 impr pos 4.8; Twitter post 1 impr pos 1; outage-examples (12-10) still absent. "application downtime" 32 impr pos 11.9.
