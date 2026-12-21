@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-21
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex header or robots meta.
+- Stats (GSC 2026-11-21..12-18): 6 clicks, 2246 impressions, avg position 23.3. Signups: 10 in 28d (latest 12-18), 24 total users, 9 status pages. Brand 198 impr (pos 5.7, 1 click); `maintenance-message-examples-for-your-website` 1203 impr, 3 clicks, pos 27.2; maintenance-announce 204 impr, 1 click, pos 35.9; degraded-vs-outage 186 pos 17.3; instatus-alternatives 73 pos 15.9 (slipping); how-to-tell-users 72 pos 10.0; email-reply 48 impr pos 4.8; post-incident-review 33 impr, 1 click; Twitter post 5 impr pos 26. Outage-examples (12-10) and 503 (12-17) still absent from byPage. "application downtime" 28 impr pos 12.9.
+- Did: Monday weekly review. Rewrote PLAYBOOK "Next steps". No content change, no build needed (marketing/ only).
+- Why: weekly cap (last post 12-17, next allowed 12-24); review due.
+- Result/observation: impressions +16% over 4 weeks, clicks flat ~6, still only maintenance pages earn clicks. Recent posts show little; judge after ~01-05.
+- Next: 12-24 new post on a long-tail variant (see PLAYBOOK) or extend degraded-vs-outage for "degradation of service meaning".
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Please request indexing in Search Console for /blog/status-page-outage-message-examples (12-10, still no impressions) and /blog/how-to-build-a-maintenance-page-503. Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-20
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex (header or meta).
 - Stats (GSC 2026-11-20..12-17): 6 clicks, 2184 impressions, avg position 23.1. Signups: 10 in 28d (latest 12-18), 24 total users, 9 status pages. Brand 200 impr (pos 5.8, 1 click); `maintenance-message-examples-for-your-website` 1166 impr, 3 clicks, pos 27.3; maintenance-announce 208 impr, 1 click, pos 36.1; degraded-vs-outage 181 pos 17.5; instatus-alternatives 69 pos 14.1; how-to-tell-users 76 pos 10.1; email-reply post 38 impr pos 4.6; post-incident-review 31 impr, 1 click, pos 15.7; Twitter post 4 impr pos 18.5. "application downtime" 29 impr pos 12.7. Outage-examples (12-10) and 503 (12-17) posts still absent from byPage (data ends 12-17).

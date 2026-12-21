@@ -59,22 +59,18 @@ emails and churn during outages.
   shown the 5 posts published 09-29..10-02 (only how-to-tell-users shows, 1 impr
   at pos 32). Judging them before ~mid-October is premature. Signups: 1 in 28d.
 
-## Next steps (set 2026-12-14, weekly review)
-- Cap: max 1 new post per week while data is thin. Last post 12-17; next allowed 12-24. 20 posts; volume is not the bottleneck.
-- Evidence (GSC 11-14..12-11): 1928 impr (+19% vs 11-13..12-10 window start 4 weeks ago ~1624), 5 clicks (2 brand, 2 on
-  `maintenance-message-examples-for-your-website` at 888 impr pos 29.1, 1 on `how-to-announce-scheduled-maintenance-to-users`), avg pos 23.8.
-  9 signups in 28d, 22 total users; source unknown, not attributable to search.
-- Only maintenance-themed pages earn clicks so far (template/example style + a real-world search need). Head queries ("maintenance message")
-  give impressions at pos 40-70; long-tail variants ("maintenance message examples" pos 14) are closer.
-- Page 1 but 0 clicks: `how-to-tell-users-your-app-is-down` (73 impr, pos 10.3), `instatus-alternatives` (110 impr, pos 11.9). Don't tweak titles again; wait for
-  position <= 5 or add off-site links.
-- Twitter (11-26), email-reply (12-03) and outage-message-examples (12-10) posts still absent from GSC byPage (data ends 12-11). Recheck ~12-17.
-- Biggest lever is off-site (X, Indie Hackers, directories, "alternatives" listings); only Ferrey can do it, keep it in NEEDS FERREY.
-- Next post (12-17): another maintenance/outage copy-paste post targeting a long-tail variant already showing in byQuery (e.g. "maintenance notification template",
-  "down for maintenance page", "degraded status meaning"), or an alternatives post with competitor facts fetched same run.
-- Other candidates: "application downtime" (30 impr, pos 12.6); "status page for a SaaS with paying customers".
-- UptimeRobot angle skipped: read uptimerobot.com/terms in the same run before writing.
-- Verified 11-28 from GitHub READMEs: Uptime Kuma = MIT, self-hosted, monitoring, multiple status pages, custom domains. Cachet = self-hosted, custom source-available license (not "open source"), README describes no monitoring. Unverified: Statping mention in status-page-for-indie-developers.
+## Next steps (set 2026-12-21, weekly review)
+- Cap: max 1 new post per week while data is thin. Last post 12-17; next allowed 12-24. 21 posts; volume is not the bottleneck.
+- Evidence (GSC 11-21..12-18): 2246 impr (+16% vs 4 weeks ago), 6 clicks, avg pos 23.3. 10 signups in 28d, 24 total users; not attributable to search.
+- Clicks come only from maintenance-themed pages (`maintenance-message-examples-for-your-website` 1203 impr, 3 clicks, pos 27.2; maintenance-announce 1 click) and the
+  brand. The new-post bets of Nov/Dec (Twitter 5 impr, email-reply 48 impr pos 4.8, outage-examples and 503 absent) have produced little: either indexing lag or
+  low demand. Judge them after ~01-05, not before.
+- Page 1 with 0 clicks: how-to-tell-users (72 impr, pos 10), instatus-alternatives (73 impr, pos 15.9, slipping). Don't tweak titles again.
+- Outage-examples (12-10) has no GSC impressions 11 days on: Ferrey should request indexing (NEEDS FERREY). Unindexed posts can't be fixed by more posts.
+- Biggest lever is off-site (X, Indie Hackers, directories); only Ferrey can do it.
+- Next post (12-24, if outage-examples is still absent consider a refresh/internal-link task instead): long-tail maintenance variant from byQuery
+  ("down for maintenance page" 7 impr pos 41, "hosted status page", "degradation of service meaning" 6 impr pos 44 -> extend degraded-vs-outage).
+- Verified 11-28 from GitHub READMEs: Uptime Kuma = MIT, self-hosted, monitoring, multiple status pages, custom domains. Cachet = self-hosted, custom source-available license, README describes no monitoring. Unverified: Statping mention in status-page-for-indie-developers.
 
 ## Experiments
 | Started | Hypothesis | Measure | Result |
