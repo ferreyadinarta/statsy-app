@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-22
+- Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex (header or meta).
+- Stats (GSC 2026-11-22..12-19 window): 6 clicks, 2274 impressions, avg position 23.2. Signups: 8 in 28d (latest 12-18), 24 total users, 7 status pages created. Brand 198 impr (pos 5.7, 1 click); `maintenance-message-examples-for-your-website` 1224 impr, 3 clicks, pos 27.2; maintenance-announce 199 impr, 1 click, pos 35.9; degraded-vs-outage 192 pos 17.1; instatus-alternatives 72 pos 16.3; how-to-tell-users 70 pos 9.6; email-reply 50 impr pos 4.8; post-incident-review 38 impr, 1 click; 503 post first appears (1 impr, pos 6). Outage-examples (12-10) still absent from byPage. "application downtime" 27 impr pos 13.
+- Did: no content change (log-only run).
+- Why: weekly cap (last post 12-17, next allowed 12-24).
+- Result/observation: impressions flat to +1% vs 12-21, clicks flat. Outage-examples post still has no impressions 12 days after publish.
+- Next: 12-24 new post: long-tail maintenance variant or extend degraded-vs-outage for "degradation of service" (6 impr pos 44).
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Please request indexing in Search Console for /blog/status-page-outage-message-examples (12-10, no impressions yet). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-21
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex header or robots meta.
 - Stats (GSC 2026-11-21..12-18): 6 clicks, 2246 impressions, avg position 23.3. Signups: 10 in 28d (latest 12-18), 24 total users, 9 status pages. Brand 198 impr (pos 5.7, 1 click); `maintenance-message-examples-for-your-website` 1203 impr, 3 clicks, pos 27.2; maintenance-announce 204 impr, 1 click, pos 35.9; degraded-vs-outage 186 pos 17.3; instatus-alternatives 73 pos 15.9 (slipping); how-to-tell-users 72 pos 10.0; email-reply 48 impr pos 4.8; post-incident-review 33 impr, 1 click; Twitter post 5 impr pos 26. Outage-examples (12-10) and 503 (12-17) still absent from byPage. "application downtime" 28 impr pos 12.9.
