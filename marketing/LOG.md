@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-24
+- Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex (header or meta).
+- Stats (GSC 2026-11-24..12-21): 6 clicks, 2297 impressions, avg position 22.9. Signups: 9 in 28d (latest 12-22), 25 total users, 8 status pages. Brand 194 impr (pos 5.6, 1 click); maintenance-message-examples 1256 impr, 3 clicks, pos 26.7; maintenance-announce 186 impr, 1 click, pos 36.5; degraded-vs-outage 197 impr pos 16.8, 0 clicks; email-reply 64 impr pos 4.9; post-incident-review 39 impr, 1 click; 503 post 3 impr pos 7.3. Outage-examples (12-10) still absent from byPage.
+- Did: extended `content/blog/degraded-vs-outage-status-page.mdx` with a short "What degradation of service means" section (definition + how it differs from outage). No new post.
+- Why: the page has 197 impr at pos 16.8 and queries like "degradation of service" (6 impr, pos 44), "degraded status meaning", "degraded service meaning" had no direct definition on it. Recent new posts show little, so improving a page that already gets impressions beats adding a 22nd post. Title/description left alone (playbook: don't tweak again).
+- Result/observation: build fails only on the known Supabase-env /login error; frontmatter of all posts parses, descriptions <=160. Impressions flat (+1% vs 12-23).
+- Next: 12-25+ log-only unless GSC shows something moving; weekly review Mon 12-28; judge Nov/Dec posts ~01-05. Watch whether degraded-vs-outage moves from pos 17 after this edit.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Please request indexing in Search Console for /blog/status-page-outage-message-examples (12-10, no impressions yet). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-23
 - Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no robots noindex meta.
 - Stats (GSC window ends ~12-20): 6 clicks, 2280 impressions, avg position 23. Signups: 9 in 28d (latest 12-22), 25 total users, 8 status pages. Brand 197 impr (pos 5.6, 1 click); `maintenance-message-examples-for-your-website` 1227 impr, 3 clicks, pos 26.9; maintenance-announce 195 impr, 1 click, pos 35.9; degraded-vs-outage 194 pos 16.9; instatus-alternatives 73 pos 16.5; how-to-tell-users 71 pos 9.9; email-reply 53 impr pos 4.8; post-incident-review 39 impr, 1 click; 503 post 3 impr pos 7.3. Outage-examples (12-10) still absent from byPage. "application downtime" 26 impr pos 13.5.

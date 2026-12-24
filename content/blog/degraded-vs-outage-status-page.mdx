@@ -27,6 +27,12 @@ Larger tools often add a fourth, "partial outage", for failures that hit only so
 
 Definitions vary between vendors, and there is no standard. Some guides treat partial outage as its own state, others fold it into degraded. So don't spend energy matching someone else's legend. Pick the least severe label that is still honest about what your users experience.
 
+## What "degradation of service" means
+
+"Degradation of service" (also "degraded performance" or "degraded status") means a service is still available but performing worse than normal: slower responses, occasional errors, delayed jobs, or a feature running in a reduced mode. It is different from an outage, where the service can't be used at all.
+
+In practice: if you can still log in and finish your task, but it takes longer or needs a retry, that is degradation. If you can't finish the task, it is an outage. The one-question test below turns that into a decision you can apply in a few seconds.
+
 ## The one-question test
 
 Ask this: **could a user who tried this right now complete their task?**
