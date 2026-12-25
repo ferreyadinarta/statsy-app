@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-25
+- Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex (header or meta).
+- Stats (GSC 2026-11-25..12-22): 6 clicks, 2283 impressions, avg position 22.7. Signups: 8 in 28d (latest 12-22), 25 total users, 7 status pages. Brand 194 impr (pos 5.6, 1 click); maintenance-message-examples 1259 impr, 3 clicks, pos 26.4; maintenance-announce 170 impr, 1 click, pos 37.1; post-incident-review 39 impr, 1 click, pos 16.4; /blog 26 impr pos 16.9; "application downtime" 23 impr pos 11.9; "degradation of service" 6 impr pos 43.8 (data predates the 12-24 edit).
+- Did: no content change (log-only run).
+- Why: 12-24 edit to degraded-vs-outage is too fresh to judge; recent posts show little; nothing in GSC moved notably (impressions +0.4% vs 12-24).
+- Result/observation: flat. Christmas Day, low traffic expected.
+- Next: Mon 12-28 weekly review (check degraded-vs-outage position after the edit, outage-examples and 503 posts in byPage). New post allowed (last 12-17).
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Please request indexing in Search Console for /blog/status-page-outage-message-examples (12-10, no impressions yet). Also: find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-24
 - Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex (header or meta).
 - Stats (GSC 2026-11-24..12-21): 6 clicks, 2297 impressions, avg position 22.9. Signups: 9 in 28d (latest 12-22), 25 total users, 8 status pages. Brand 194 impr (pos 5.6, 1 click); maintenance-message-examples 1256 impr, 3 clicks, pos 26.7; maintenance-announce 186 impr, 1 click, pos 36.5; degraded-vs-outage 197 impr pos 16.8, 0 clicks; email-reply 64 impr pos 4.9; post-incident-review 39 impr, 1 click; 503 post 3 impr pos 7.3. Outage-examples (12-10) still absent from byPage.
