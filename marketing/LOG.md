@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-26
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex meta.
+- Stats (GSC to ~12-23): 6 clicks, 2316 impressions, avg position 22.5. Signups: 7 in 28d (latest 12-22), 25 total users. maintenance-message-examples 1278 impr, 3 clicks, pos 26.1; maintenance-announce 163 impr, 1 click, pos 37.5; post-incident-review 39 impr, 1 click; /blog 26 impr pos 16.9.
+- Did: no content change (log-only run).
+- Why: nothing moved notably (+1% impressions vs 12-25); 12-24 edit and Nov/Dec posts too fresh to judge.
+- Result/observation: flat; holiday low traffic.
+- Next: Mon 12-28 weekly review; judge Nov/Dec posts ~01-05. New post allowed.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Request indexing in Search Console for /blog/status-page-outage-message-examples (12-10). Find out why Vercel disabled the deployment on 12-01.
+
 ## 2026-12-25
 - Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex (header or meta).
 - Stats (GSC 2026-11-25..12-22): 6 clicks, 2283 impressions, avg position 22.7. Signups: 8 in 28d (latest 12-22), 25 total users, 7 status pages. Brand 194 impr (pos 5.6, 1 click); maintenance-message-examples 1259 impr, 3 clicks, pos 26.4; maintenance-announce 170 impr, 1 click, pos 37.1; post-incident-review 39 impr, 1 click, pos 16.4; /blog 26 impr pos 16.9; "application downtime" 23 impr pos 11.9; "degradation of service" 6 impr pos 43.8 (data predates the 12-24 edit).
