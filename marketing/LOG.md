@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-28
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex meta.
+- Stats (GSC 2026-11-28..12-25): 6 clicks, 2302 impressions, avg position 22.0. Signups: endpoint returned `db_failed` (logged, not retried further). maintenance-message-examples 1289 impr, 3 clicks, pos 25.8; maintenance-announce 151 impr, 1 click, pos 37.3; post-incident-review 39 impr, 1 click; degraded-vs-outage 186 impr pos 16.1 (improving after 12-24 edit, from 17.3); email-reply 87 impr pos 5.6; how-to-tell-users 76 pos 9; instatus-alternatives 85 pos 15.6.
+- Did: Monday weekly review. Rewrote PLAYBOOK "Next steps". No content change, marketing/ only.
+- Why: review due; nothing in data justifies a new post over improving the maintenance-examples post (largest impression source, long-tail queries at pos 40-55).
+- Result/observation: flat. Clicks come only from maintenance pages. Outage-examples (12-10) still absent from GSC after 18 days.
+- Next: improve `maintenance-message-examples-for-your-website` with planned / site-down / website-text variants (see PLAYBOOK); judge Nov/Dec posts ~01-05.
+- NEEDS FERREY: off-site mentions/links (X, Indie Hackers, directories). Request indexing in Search Console for /blog/status-page-outage-message-examples (12-10). Find out why Vercel disabled the deployment on 12-01. Signups stat returned db_failed today: check the seo-stats endpoint's DB query if it persists.
+
 ## 2026-12-27
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex meta.
 - Stats (GSC to ~12-24): 6 clicks, 2309 impressions, avg position 22.2. Signups: 7 in 28d (latest 12-22), 25 total users, 6 status pages. maintenance-message-examples 1286 impr, 3 clicks, pos 25.9; maintenance-announce 156 impr, 1 click, pos 37.8; post-incident-review 39 impr, 1 click; /blog 25 impr pos 16.9.

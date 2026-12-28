@@ -59,17 +59,14 @@ emails and churn during outages.
   shown the 5 posts published 09-29..10-02 (only how-to-tell-users shows, 1 impr
   at pos 32). Judging them before ~mid-October is premature. Signups: 1 in 28d.
 
-## Next steps (set 2026-12-21, weekly review)
-- Cap: max 1 new post per week while data is thin. Last post 12-17; next allowed 12-24. 21 posts; volume is not the bottleneck.
-- Evidence (GSC 11-21..12-18): 2246 impr (+16% vs 4 weeks ago), 6 clicks, avg pos 23.3. 10 signups in 28d, 24 total users; not attributable to search.
-- Clicks come only from maintenance-themed pages (`maintenance-message-examples-for-your-website` 1203 impr, 3 clicks, pos 27.2; maintenance-announce 1 click) and the
-  brand. The new-post bets of Nov/Dec (Twitter 5 impr, email-reply 48 impr pos 4.8, outage-examples and 503 absent) have produced little: either indexing lag or
-  low demand. Judge them after ~01-05, not before.
-- Page 1 with 0 clicks: how-to-tell-users (72 impr, pos 10), instatus-alternatives (73 impr, pos 15.9, slipping). Don't tweak titles again.
-- Outage-examples (12-10) has no GSC impressions 11 days on: Ferrey should request indexing (NEEDS FERREY). Unindexed posts can't be fixed by more posts.
+## Next steps (set 2026-12-28, weekly review)
+- Cap: max 1 new post per week while data is thin. Last post 12-17; a post is allowed now. 21 posts; volume is not the bottleneck.
+- Evidence (GSC 11-28..12-25): 2302 impr, 6 clicks, avg pos 22.0. Impressions flat vs 12-21 (2246) and 4 weeks ago +~15%. Signups endpoint returned `db_failed` today (earlier: 7-10 per 28d, 25 users); not attributable to search anyway.
+- Only maintenance pages earn clicks: `maintenance-message-examples-for-your-website` (1289 impr, 3 clicks, pos 25.8), maintenance-announce (151 impr, 1 click, pos 37), post-incident-review (39 impr, 1 click, pos 16). Everything else: 0 clicks.
+- Nov/Dec bets so far: email-reply 87 impr pos 5.6 (page 1, 0 clicks), Twitter 7 impr, 503 4 impr, outage-examples absent from GSC 18 days on (needs Ferrey to request indexing). Judge ~01-05.
+- Maintenance long tail is the demand: "planned maintenance message" 54 impr pos 50, "site maintenance message" 43 pos 51, "maintenance page examples" 41 pos 53, "site down message" 26 pos 44, "down for maintenance page" 20 pos 50. All sit far below the examples post (pos 26) -> next task: improve that post's coverage (sections for planned/site-down/website-text wording, more copy-paste variants) rather than a 22nd post.
+- Page 1 with 0 clicks: how-to-tell-users (76 impr, pos 9), email-reply (pos 5.6). Don't tweak titles again.
 - Biggest lever is off-site (X, Indie Hackers, directories); only Ferrey can do it.
-- Next post (12-24, if outage-examples is still absent consider a refresh/internal-link task instead): long-tail maintenance variant from byQuery
-  ("down for maintenance page" 7 impr pos 41, "hosted status page", "degradation of service meaning" 6 impr pos 44 -> extend degraded-vs-outage).
 - Verified 11-28 from GitHub READMEs: Uptime Kuma = MIT, self-hosted, monitoring, multiple status pages, custom domains. Cachet = self-hosted, custom source-available license, README describes no monitoring. Unverified: Statping mention in status-page-for-indie-developers.
 
 ## Experiments
