@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-29
+- Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no robots noindex meta (503 post contains the word "noindex" in body text only).
+- Stats (GSC 2026-11-29..12-26): 6 clicks, 2337 impressions, avg position 22.2. Signups: endpoint still returns `db_failed`. maintenance-message-examples 1322 impr, 3 clicks, pos 26.1; maintenance-announce 150 impr, pos 37.1; post-incident-review 39 impr, 1 click; /blog 25 impr pos 16.9.
+- Did: extended `content/blog/maintenance-message-examples-for-your-website.mdx` with a "Short maintenance messages for a website" section (planned / in-progress / site down / under maintenance / server maintenance one-liners) and moved the 503 guide link into it. Title/description untouched.
+- Why: long-tail queries ("planned maintenance message" 53 impr pos 50, "site maintenance message" 44 pos 50, "site down message" 28 pos 44, "maintenance website message" 30 pos 54) had no matching wording on the page.
+- Result/observation: build fails only on the known Supabase-env /login error; frontmatter parses, lint run. Judge the effect ~01-05.
+- Next: judge Nov/Dec posts ~01-05; if the maintenance page position does not move, consider a separate "maintenance page examples" design/copy post. New post allowed.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Request indexing in Search Console for /blog/status-page-outage-message-examples (12-10). Find out why Vercel disabled the deployment on 12-01. seo-stats signups return `db_failed` (2 days running).
+
 ## 2026-12-28
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex meta.
 - Stats (GSC 2026-11-28..12-25): 6 clicks, 2302 impressions, avg position 22.0. Signups: endpoint returned `db_failed` (logged, not retried further). maintenance-message-examples 1289 impr, 3 clicks, pos 25.8; maintenance-announce 151 impr, 1 click, pos 37.3; post-incident-review 39 impr, 1 click; degraded-vs-outage 186 impr pos 16.1 (improving after 12-24 edit, from 17.3); email-reply 87 impr pos 5.6; how-to-tell-users 76 pos 9; instatus-alternatives 85 pos 15.6.

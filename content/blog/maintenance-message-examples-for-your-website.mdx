@@ -99,6 +99,32 @@ Keep the title short and about the user's world ("Database upgrade", not "pg_upg
 
 If you are not sure where to host that page so it survives your own downtime, see [where to host your status page](/blog/where-to-host-your-status-page).
 
+## Short maintenance messages for a website
+
+Sometimes you only have room for a line: a site header, a login screen, a notice on a landing page. Pick the one that matches your situation and fill in the time.
+
+**Planned maintenance message (advance notice):**
+
+> Planned maintenance on 24 Nov, 02:00 to 03:00 UTC. The site will be temporarily unavailable. Nothing is needed from you.
+
+**Site maintenance message (in progress):**
+
+> We're doing maintenance right now. The site is temporarily unavailable and should be back by 03:00 UTC.
+
+**Site down message (not planned):**
+
+> Our site is down and we're working on it. Next update at 14:30 UTC at [status link].
+
+**Under maintenance, with a reassurance:**
+
+> This page is under maintenance. Your account and data are not affected. Please try again after 03:00 UTC.
+
+**Server maintenance notice (for technical users):**
+
+> API and dashboard are unavailable from 02:00 to 03:00 UTC for a server upgrade. Requests during this time will return a 503; retry after 03:00 UTC.
+
+If your maintenance page returns a normal 200 status, search engines may index it. The technical fix is in [how to build a maintenance page with a 503 status and Retry-After](/blog/how-to-build-a-maintenance-page-503).
+
 ## Wording to avoid
 
 - **"We apologize for any inconvenience."** Planned maintenance is routine work. Apologising makes it sound like a mistake. For unplanned issues, a single plain apology after the fix is enough.
@@ -126,8 +152,6 @@ Whatever channel you use, the facts should match. If the banner says 02:00 to 03
 4. Have you scheduled a completion message?
 
 If all four are yes, send it.
-
-Setting up the page itself? See [how to build a maintenance page with a 503 status and Retry-After](/blog/how-to-build-a-maintenance-page-503).
 
 Planned work is only half of it. For unplanned problems, see [status page outage message examples](/blog/status-page-outage-message-examples) for ready-to-edit wording by scenario.
 
