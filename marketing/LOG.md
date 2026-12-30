@@ -3,6 +3,15 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-30
+- Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex meta.
+- Stats (GSC 2026-11-30..12-27): 6 clicks, 2344 impressions, avg position 22.0. Brand "statsy" 186 impr pos 5.7, 1 click; "application downtime" 17 impr pos 13.8. Signups and per-page detail: second call to the endpoint timed out (40s), not retried further.
+- Did: no content change (log-only run).
+- Why: flat (+0.3% impressions vs 12-29); 12-29 maintenance-examples edit and Nov/Dec posts too fresh to judge before ~01-05.
+- Result/observation: flat; holiday low traffic.
+- Next: judge Nov/Dec posts and the maintenance-examples edit ~01-05; Monday 01-04 weekly review. New post allowed (last 12-17), but only if a closely matching query is found.
+- NEEDS FERREY: unchanged: off-site mentions/links (X, Indie Hackers, directories). Request indexing in Search Console for /blog/status-page-outage-message-examples (12-10). Find out why Vercel disabled the deployment on 12-01. seo-stats endpoint was slow/timing out for signups today (db_failed the last 2 days).
+
 ## 2026-12-29
 - Health: OK. Homepage, /blog, /sitemap.xml, /robots.txt and all sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no robots noindex meta (503 post contains the word "noindex" in body text only).
 - Stats (GSC 2026-11-29..12-26): 6 clicks, 2337 impressions, avg position 22.2. Signups: endpoint still returns `db_failed`. maintenance-message-examples 1322 impr, 3 clicks, pos 26.1; maintenance-announce 150 impr, pos 37.1; post-incident-review 39 impr, 1 click; /blog 25 impr pos 16.9.
