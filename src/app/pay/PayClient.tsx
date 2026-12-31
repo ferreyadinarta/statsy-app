@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CHECKOUT_FAILED, loadPaddle } from "@/lib/paddle-client";
+import { loadPaddle } from "@/lib/paddle-client";
 
 const COPY = {
   loading: ["Opening checkout", "This takes a few seconds."],
   open: ["Finish your payment", "The checkout is open on this page."],
   closed: ["Checkout closed", "You weren't charged. Reload this page to open it again."],
   done: ["You're all set", "Pro can take a minute to switch on."],
-  failed: ["Checkout couldn't open", CHECKOUT_FAILED.split(". ").slice(1).join(". ")],
+  failed: ["Checkout couldn't open", "You weren't charged. Turn off any ad blocker for this page and reload. If it still fails, the link may have expired."],
 } as const;
 
 export default function PayClient() {
