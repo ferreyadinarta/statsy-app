@@ -215,7 +215,7 @@ export default function SignupPage() {
               ? `We'll set up a status page for ${new URL(site).hostname}.`
               : wantsPro
                 ? "Next, you'll start your 14-day Pro trial."
-                : "Free for one page and three services. No card needed."}
+                : "Free for one page and 10 services. No card needed."}
           </p>
         </div>
 

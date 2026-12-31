@@ -13,7 +13,7 @@ Plan limits live in `src/lib/plan-shared.ts`; pricing copy lives in `public/land
 | | Free ($0, forever) | Pro ($15/mo or $144/yr) |
 |---|---|---|
 | Status pages | 1 | 3 |
-| Services per page | 3 | 10 |
+| Services per page | 10 | 50 |
 | Email subscribers | 50 | 500 |
 | Incident history | 7 days | 90 days |
 | Monitoring interval | every 5 min | every 1 min, custom per service |

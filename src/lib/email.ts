@@ -757,7 +757,7 @@ export async function sendTrialStartedEmail({ to, interval }: { to: string; inte
         <p style="margin:0 0 20px;font-size:0.9rem;color:#3d3530;line-height:1.7;">You have 14 days of full Pro access. Here's what's unlocked:</p>
         <ul style="margin:0 0 24px;padding:0 0 0 20px;font-size:0.9rem;color:#3d3530;line-height:2;">
           <li>Up to 3 status pages</li>
-          <li>10 services per page</li>
+          <li>50 services per page</li>
           <li>1-minute monitoring checks</li>
           <li>Custom domain support</li>
           <li>500 email subscribers per page</li>

@@ -27,8 +27,8 @@ Each page lives at `{slug}.statsy.page`, or on a custom domain on Pro. It shows 
 
 ## Pricing
 
-- **Free** ($0): 1 page, 3 services, 50 subscribers, 7 days of history, checks every 5 minutes, Slack and Discord alerts, embeddable badge with a Statsy link
-- **Pro** ($15 a month, or $144 a year): 3 pages, 10 services per page, 500 subscribers, 90 days of history, checks every minute, Slack and Discord alerts, custom domain, embeddable badge without the Statsy link. 14-day trial.
+- **Free** ($0): 1 page, 10 services, 50 subscribers, 7 days of history, checks every 5 minutes, Slack and Discord alerts, embeddable badge with a Statsy link
+- **Pro** ($15 a month, or $144 a year): 3 pages, 50 services per page, 500 subscribers, 90 days of history, checks every minute, Slack and Discord alerts, custom domain, embeddable badge without the Statsy link. 14-day trial.
 
 ## What Statsy does not do
 

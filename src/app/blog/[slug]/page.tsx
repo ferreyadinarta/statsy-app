@@ -203,7 +203,7 @@ export default async function BlogPost({ params }: PageProps) {
                 className="text-sm mb-5"
                 style={{ color: "#a89d8c" }}
               >
-                Paste your URL and the page is live. Free for 3 services, no card.
+                Paste your URL and the page is live. Free for 10 services, no card.
               </p>
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a
