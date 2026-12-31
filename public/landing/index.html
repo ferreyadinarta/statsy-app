@@ -16,7 +16,7 @@
     <title>Statsy: status pages with built-in uptime monitoring</title>
     <meta name="description" content="Paste your URL and get a status page that checks your site every 5 minutes, updates when it goes down, and emails you and your subscribers. Free for 3 services, no card." />
     <link rel="canonical" href="https://statsy.page" />
-    <meta name="theme-color" content="#12734a" />
+    <meta name="theme-color" content="#1a1714" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Statsy" />
     <meta property="og:url" content="https://statsy.page" />
@@ -174,8 +174,9 @@
       :root {
         --ink: #1a1714;
         --white: #fff;
-        --muted: #5c5650;
-        --line: #dcd8d2;
+        --paper: #f5f2eb;
+        --muted: #665d50;
+        --line: #d9d2c5;
         --green: #12734a;
         --red: #b3201d;
         --orange: #e8500a;
@@ -185,8 +186,8 @@
         --ease: cubic-bezier(0.16, 1, 0.3, 1);
       }
       * { box-sizing: border-box; margin: 0; padding: 0; }
-      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scrollbar-color: var(--ink) var(--white); }
-      body { font-family: var(--body); font-size: 1.0625rem; line-height: 1.6; color: var(--ink); background: var(--white); -webkit-font-smoothing: antialiased; }
+      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scrollbar-color: var(--ink) var(--paper); }
+      body { font-family: var(--body); font-size: 1.0625rem; line-height: 1.6; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
       ::selection { background: var(--ink); color: var(--white); }
       a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
       button, input { font: inherit; color: inherit; }
@@ -201,9 +202,11 @@
       .skip { position: absolute; left: -999px; top: 8px; z-index: 9; background: var(--white); color: var(--ink); padding: 10px 16px; }
       .skip:focus { left: 8px; }
 
-      /* A field takes the color of the status it shows. */
-      .field { --bg: var(--green); --fg: #fff; --soft: #d5efe2; background: var(--bg); color: var(--fg); transition: background-color 0.7s var(--ease), color 0.3s; }
-      .field[data-status="down"] { --bg: var(--red); --soft: #ffdedb; }
+      /* Near-black until there is a status to show, then the color of that status. */
+      .field { --bg: var(--ink); --fg: var(--paper); --soft: #c9c2b8; background: var(--bg); color: var(--fg); transition: background-color 0.7s var(--ease), color 0.3s; }
+      .field[data-status] { --logo: currentColor; }
+      .field[data-status="up"] { --bg: var(--green); --fg: #fff; --soft: #d5efe2; }
+      .field[data-status="down"] { --bg: var(--red); --fg: #fff; --soft: #ffdedb; }
       .field[data-status="slow"] { --bg: var(--orange); --fg: var(--ink); --soft: var(--ink); }
 
       .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 6px; background: var(--ink); color: var(--white); font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.2s, transform 0.2s var(--ease); }
@@ -217,11 +220,12 @@
       /* Header */
       .nav { display: flex; align-items: center; gap: 8px 30px; padding-block: 20px; }
       .logo { font-family: var(--display); font-weight: 900; font-size: 1.5rem; letter-spacing: -0.04em; text-decoration: none; margin-right: auto; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; }
-      .logo::before { content: ""; width: 0.5em; height: 0.5em; border-radius: 50%; background: currentColor; }
+      .logo::before { content: ""; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--logo, var(--orange)); }
       .nav-links { display: flex; gap: 30px; }
       .nav-links a, .menu a { text-decoration: none; font-weight: 500; }
       .nav-links a:hover, .menu a:hover { text-decoration: underline; }
-      .nav .btn { min-height: 44px; padding: 0 18px; }
+      .nav .btn { min-height: 44px; padding: 0 18px; background: var(--fg); color: var(--bg); }
+      .nav .btn:hover { background: color-mix(in srgb, var(--fg) 86%, var(--bg)); }
       .menu-btn { display: none; background: none; border: 0; min-height: 44px; padding: 0 4px; font-weight: 600; cursor: pointer; }
       .menu { flex-basis: 100%; display: grid; padding-bottom: 8px; }
       .menu a { padding: 13px 0; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
@@ -234,7 +238,7 @@
 
       .panel { background: var(--white); color: var(--ink); border-radius: 12px; overflow: hidden; }
       .panel :focus-visible { outline-color: var(--ink); }
-      .bar { position: relative; padding: clamp(18px, 2.4vw, 28px) clamp(18px, 3vw, 40px); background: #efece7; }
+      .bar { position: relative; padding: clamp(18px, 2.4vw, 28px) clamp(18px, 3vw, 40px); background: #ebe6dc; }
       .bar label { display: block; font-weight: 600; margin-bottom: 10px; }
       .site-row { display: flex; background: var(--white); border-radius: 8px; box-shadow: inset 0 0 0 2px var(--ink); padding: 6px; }
       .site-row:focus-within { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 3px color-mix(in srgb, var(--ink) 25%, transparent); }
@@ -264,7 +268,7 @@
       .strip.fresh i { animation: rise 0.6s var(--ease); transform-origin: bottom; }
       @keyframes rise { from { transform: scaleY(0); } }
       .svc-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 0.875rem; color: var(--muted); }
-      .keep { display: flex; justify-content: space-between; align-items: center; gap: 16px 32px; padding: 20px clamp(18px, 3vw, 40px); background: var(--ink); color: var(--white); }
+      .keep { display: flex; justify-content: space-between; align-items: center; gap: 16px 32px; padding: 20px clamp(18px, 3vw, 40px); background: #2b2621; color: var(--white); }
       .keep p { font-weight: 500; max-width: 52ch; }
       .keep :focus-visible { outline-color: var(--white); }
 
@@ -351,11 +355,11 @@
       .closing form { max-width: 720px; }
       .closing label { display: block; font-weight: 600; margin-bottom: 10px; }
       .closing .site-row { color: var(--ink); box-shadow: none; }
-      .closing .site-row:focus-within { box-shadow: 0 0 0 4px var(--ink); }
+      .closing .site-row:focus-within { box-shadow: 0 0 0 4px var(--orange); }
       .closing .site-error { color: #fff; }
       .closing small { display: block; margin-top: 14px; font-size: 1rem; color: var(--soft); }
 
-      footer { background: var(--ink); color: #e9e4dd; padding-block: 64px 40px; }
+      footer { border-top: 1px solid #3d3731; background: var(--ink); color: #e9e4dd; padding-block: 64px 40px; }
       .foot { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 40px 32px; }
       .foot h2 { font-family: var(--body); font-size: 1rem; font-weight: 600; letter-spacing: 0; margin-bottom: 8px; line-height: 1.5; color: #fff; }
       .foot li a { display: inline-block; padding: 6px 0; color: #c9c2b8; text-decoration: none; }
@@ -405,7 +409,7 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
-    <div class="field" id="hero" data-status="up">
+    <div class="field" id="hero">
       <header class="nav wrap">
         <a class="logo" href="/">Statsy</a>
         <nav class="nav-links" aria-label="Main">
@@ -641,14 +645,14 @@
       </div>
     </section>
 
-    <section class="field" data-status="up">
+    <section class="field">
       <div class="closing wrap">
         <h2>Which site should we watch?</h2>
         <form class="site-form" action="/signup" method="get">
           <label for="final-site">Your website address</label>
           <div class="site-row">
             <input type="text" inputmode="url" id="final-site" name="site" placeholder="yourapp.com" autocomplete="url" autocapitalize="none" spellcheck="false" enterkeyhint="go" required />
-            <button class="btn" type="submit">Create my page</button>
+            <button class="btn btn-orange" type="submit">Create my page</button>
           </div>
           <p class="site-error" id="final-site-error" role="alert" hidden></p>
           <small>Free for 3 services. No card.</small>
