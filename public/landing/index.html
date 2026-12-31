@@ -138,7 +138,7 @@
                 "name": "How is this different from Statuspage or Better Stack?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Statuspage is a bigger tool for publishing incidents, with plans that go up to very large subscriber lists. Better Stack is a wider monitoring product with on-call, phone and SMS alerts, and logs. Statsy covers less: it checks your URLs, keeps a page current and emails people. If you need on-call, pick one that has it."
+                  "text": "Those are bigger tools, built for teams with on-call shifts. Statsy is for small teams that want a status page without running one. Paste your URL, and the page updates itself and emails your subscribers when something breaks. Pro is $15 a month, with your own domain and checks every minute."
                 }
               },
               {
@@ -338,10 +338,6 @@
       .split::before { content: ""; grid-column: 1 / -1; height: 1px; background: var(--line); margin-bottom: clamp(24px, 4vw, 56px); }
       .split h2 { font-size: clamp(2rem, 3.6vw, 3rem); }
       .split-text p { margin-top: 18px; color: var(--muted); max-width: 40ch; }
-      .others { width: 100%; border-collapse: collapse; }
-      .others th, .others td { text-align: left; vertical-align: top; padding: 16px 20px 16px 0; border-bottom: 1px solid var(--line); }
-      .others tbody th { font-weight: 600; }
-      .others td:nth-child(2) { white-space: nowrap; }
       .faq details { border-bottom: 1px solid var(--line); }
       .faq details:first-child { border-top: 0; }
       .faq summary { display: flex; justify-content: space-between; gap: 24px; padding: 18px 0; font-weight: 600; font-size: 1.1875rem; line-height: 1.4; cursor: pointer; list-style: none; }
@@ -395,9 +391,6 @@
         .plan-table thead th { padding-block: 18px 12px; }
         .per { min-height: 0; margin: 0; font-size: 0.875rem; }
         .plan-cta { display: grid; gap: 12px; margin-top: 24px; }
-        .others thead { display: none; }
-        .others tr { display: block; padding: 16px 0; border-bottom: 1px solid var(--line); }
-        .others th, .others td { display: block; padding: 0; border: 0; }
         .faq details p { padding-right: 0; }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -588,26 +581,6 @@
       </div>
     </section>
 
-    <section class="split wrap">
-      <div class="split-text">
-        <h2>When to pick something else</h2>
-        <p>
-          Statsy has no SMS, phone calls or on-call shifts. If you need those, one of these will suit you better. All
-          four have a free plan, and Instatus checks more often on its free plan than we do.
-        </p>
-        <p>Prices checked on their own sites on <time datetime="2026-12-31">December 31, 2026</time>.</p>
-      </div>
-      <table class="others">
-        <thead><tr><th scope="col">Tool</th><th scope="col">First paid plan</th><th scope="col">Good for</th></tr></thead>
-        <tbody>
-          <tr><th scope="row"><a href="https://instatus.com/pricing" rel="noopener">Instatus</a></th><td>$20 a month</td><td>2-minute checks for free, or SMS through your own provider</td></tr>
-          <tr><th scope="row"><a href="https://www.openstatus.dev/pricing" rel="noopener">openstatus</a></th><td>$30 a month</td><td>Alerts sent on to PagerDuty, OpsGenie or Grafana OnCall</td></tr>
-          <tr><th scope="row"><a href="https://www.atlassian.com/software/statuspage/pricing" rel="noopener">Statuspage</a></th><td>$29 a month</td><td>Thousands of subscribers, with SMS from the $99 plan</td></tr>
-          <tr><th scope="row"><a href="https://hyperping.com/pricing" rel="noopener">Hyperping</a></th><td>$24 a month, billed yearly</td><td>On-call schedules, SMS and browser checks</td></tr>
-        </tbody>
-      </table>
-    </section>
-
     <section class="split wrap" id="faq">
       <div class="split-text">
         <h2>Before you sign up</h2>
@@ -628,7 +601,7 @@
         </details>
         <details>
           <summary>How is this different from Statuspage or Better Stack?<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7.5l6 6 6-6" /></svg></summary>
-          <p>Statuspage is a bigger tool for publishing incidents, with plans that go up to very large subscriber lists. Better Stack is a wider monitoring product with on-call, phone and SMS alerts, and logs. Statsy covers less: it checks your URLs, keeps a page current and emails people. If you need on-call, pick one that has it.</p>
+          <p>Those are bigger tools, built for teams with on-call shifts. Statsy is for small teams that want a status page without running one. Paste your URL, and the page updates itself and emails your subscribers when something breaks. Pro is $15 a month, with your own domain and checks every minute.</p>
         </details>
         <details>
           <summary>Can I use my own domain?<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7.5l6 6 6-6" /></svg></summary>
