@@ -7,21 +7,7 @@ import { CheckCircle, AlertCircle, Zap, ArrowRight, Clock, RotateCcw } from "luc
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/use-toast";
 import { PLAN_LIMITS } from "@/lib/plan-shared";
-
-declare global {
-    interface Window {
-        Paddle?: {
-            Initialize: (opts: {
-                token: string;
-                eventCallback?: (event: Record<string, unknown>) => void;
-            }) => void;
-            Environment: { set: (env: string) => void };
-            Checkout: {
-                open: (opts: Record<string, unknown>) => void;
-            };
-        };
-    }
-}
+import { CHECKOUT_FAILED, loadPaddle } from "@/lib/paddle-client";
 
 type Subscription = {
     plan: "free" | "pro";
@@ -43,6 +29,7 @@ const FREE_FEATURES = [
     { text: `${PLAN_LIMITS.free.historyDays}-day incident history` },
     { text: "Checks every 5 minutes" },
     { text: "Email, Slack and Discord alerts" },
+    { text: "Status badge for your site" },
 ];
 
 const PRO_FEATURES = [
@@ -52,8 +39,7 @@ const PRO_FEATURES = [
     { text: `${PLAN_LIMITS.pro.historyDays}-day incident history`, note: `vs ${PLAN_LIMITS.free.historyDays} days on Free` },
     { text: "Checks every minute, or your own interval", note: "vs 5 minutes on Free" },
     { text: "Custom domain", note: null },
-    { text: "Status badge for your site", note: null },
-    { text: "No Statsy link on your page", note: null },
+    { text: "No Statsy link on your page or badge", note: null },
 ];
 
 export default function BillingClient({
@@ -89,6 +75,9 @@ export default function BillingClient({
     const [billingInterval, setBillingInterval] = useState<"monthly" | "annual">("monthly");
     const [activating, setActivating] = useState(false);
     const [checkoutOpen, setCheckoutOpen] = useState(false);
+    const [checkoutError, setCheckoutError] = useState(false);
+    const [activationSlow, setActivationSlow] = useState(false);
+    const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const inlineCTARef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
@@ -108,50 +97,53 @@ export default function BillingClient({
     const { success, error: showError } = useToast();
     const router = useRouter();
 
-    useEffect(() => {
-        const script = document.createElement("script");
-        script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-        script.onload = () => {
-            if (window.Paddle) {
-                if (process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === "sandbox") {
-                    window.Paddle.Environment.set("sandbox");
-                }
-                window.Paddle.Initialize({
-                    token: process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN!,
-                    eventCallback: function (event: Record<string, unknown>) {
-                        if (event.name === "checkout.completed") {
-                            setCheckoutOpen(false);
-                            setActivating(true);
-                            // Poll — webhook processing can take 3-15s in sandbox
-                            [3000, 6000, 10000, 15000, 20000].forEach((ms) => {
-                                setTimeout(() => router.refresh(), ms);
-                            });
-                        }
-                        if (event.name === "checkout.closed" || event.name === "checkout.error") {
-                            setCheckoutOpen(false);
-                        }
-                    },
-                });
-                setPaddleReady(true);
+    useEffect(() => loadPaddle(
+        ({ name }) => {
+            if (name === "checkout.loaded") clearTimeout(openTimer.current);
+            if (name === "checkout.completed") {
+                setCheckoutOpen(false);
+                setActivating(true);
+                // The webhook can take a while, so keep checking.
+                [3000, 6000, 10000, 15000, 20000].forEach((ms) => setTimeout(() => router.refresh(), ms));
+                setTimeout(() => {
+                    setActivating(false);
+                    setActivationSlow(true);
+                }, 30_000);
             }
-        };
-        document.head.appendChild(script);
-        return () => {
-            document.head.removeChild(script);
-        };
-    }, [router]);
+            if (name === "checkout.closed" || name === "checkout.error") {
+                clearTimeout(openTimer.current);
+                setCheckoutOpen(false);
+            }
+            if (name === "checkout.error") setCheckoutError(true);
+        },
+        () => setPaddleReady(true),
+        () => setCheckoutError(true),
+    ), [router]);
 
     function handleUpgrade() {
         if (!window.Paddle || checkoutOpen) return;
+        const fail = () => {
+            setCheckoutOpen(false);
+            setCheckoutError(true);
+        };
+        setCheckoutError(false);
         setCheckoutOpen(true);
+        clearTimeout(openTimer.current);
+        openTimer.current = setTimeout(fail, 20_000);
         const priceId = billingInterval === "annual"
             ? process.env.NEXT_PUBLIC_PADDLE_ANNUAL_PRICE_ID
             : process.env.NEXT_PUBLIC_PADDLE_PRICE_ID;
-        window.Paddle.Checkout.open({
-            items: [{ priceId, quantity: 1 }],
-            customer: { email: userEmail },
-            customData: { user_id: userId },
-        });
+        try {
+            window.Paddle.Checkout.open({
+                items: [{ priceId, quantity: 1 }],
+                customer: { email: userEmail },
+                customData: { user_id: userId },
+            });
+        } catch (e) {
+            console.error("Checkout failed to open:", e);
+            clearTimeout(openTimer.current);
+            fail();
+        }
     }
 
     async function handleOpenPortal() {
@@ -500,6 +492,22 @@ export default function BillingClient({
 
     return (
         <>
+            {(checkoutError || activationSlow) && (
+                <div
+                    role="alert"
+                    className="rounded-[4px] px-5 py-4 mb-6 flex items-start gap-3"
+                    style={{ background: "white", border: `1.5px solid ${activationSlow ? "#1a7a4a" : "#d32f2f"}` }}
+                >
+                    <AlertCircle size={15} strokeWidth={2} style={{ color: activationSlow ? "#1a7a4a" : "#b71c1c", flexShrink: 0, marginTop: 3 }} />
+                    <p className="text-sm" style={{ color: "#1a1714" }}>
+                        {activationSlow
+                            ? "Your order went through, but Pro is taking longer than usual to switch on. Reload in a few minutes. Still on Free? Email "
+                            : `${CHECKOUT_FAILED} Still stuck? Email `}
+                        <a href="mailto:hello@statsy.page" className="font-semibold underline underline-offset-2">hello@statsy.page</a>
+                    </p>
+                </div>
+            )}
+
             {/* Trial ended notice */}
             {hadTrial && (
                 <div
@@ -742,6 +750,8 @@ export default function BillingClient({
                                 : billingInterval === "monthly"
                                     ? "14-day free trial · then $15/mo · cancel anytime"
                                     : "14-day free trial · then $144/yr · cancel anytime"}
+                            <br />
+                            Tax is added at checkout in some countries.
                         </p>
                     </div>
                 </div>

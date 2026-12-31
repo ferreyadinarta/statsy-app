@@ -36,7 +36,7 @@ const CORS_HEADERS = {
 const PUBLIC_API_ROUTES = ["/api/subscribe", "/api/public-status/"];
 
 // First path segments that belong to the app, never to a status page.
-const APP_PATHS = new Set(["api", "dashboard", "billing", "callback", "badge", "blog", "tools", "landing", "_next"]);
+const APP_PATHS = new Set(["api", "dashboard", "billing", "callback", "badge", "blog", "tools", "landing", "pay", "_next"]);
 
 // Static landing pages bundled in public/landing/, served at clean root URLs.
 const LANDING_PAGES: Record<string, string> = {
@@ -104,6 +104,13 @@ export async function proxy(request: NextRequest) {
         }
 
         return new NextResponse("Not found", { status: 404 });
+    }
+
+    // Paddle's payment links point at the root; the checkout opens on /pay.
+    if (pathname === "/" && request.nextUrl.searchParams.has("_ptxn")) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/pay";
+        return NextResponse.redirect(url);
     }
 
     // ── Landing subpages ──────────────────────────────────────────────────────

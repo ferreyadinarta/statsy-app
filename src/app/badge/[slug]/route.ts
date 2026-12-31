@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
 import { getOverallStatus, OVERALL_LABEL, toBadgeStatus } from "@/lib/overall-status";
 import { escapeHtml, scriptJson } from "@/lib/html";
+import { getUserPlan } from "@/lib/plan";
 
 function getServiceClient() {
     return createClient(
@@ -29,7 +30,7 @@ export async function GET(
 
     const { data: page, error: pageError } = await supabase
         .from("status_pages")
-        .select("id, name, slug")
+        .select("id, name, slug, user_id")
         .eq("slug", slug)
         .single();
 
@@ -44,6 +45,8 @@ export async function GET(
     ]);
     if (isTransientDbError(servicesError) || isTransientDbError(incidentsError)) return unavailable();
 
+    // If the plan can't be read, leave the Statsy link off.
+    const plan = await getUserPlan(page.user_id).catch(() => "pro" as const);
     const overall = getOverallStatus(services ?? [], (openIncidents ?? []).length > 0);
     const status = toBadgeStatus(overall);
     const label = OVERALL_LABEL[overall];
@@ -67,7 +70,8 @@ export async function GET(
       align-items: center;
       justify-content: flex-start;
     }
-    a {
+    .by { margin-left: 10px; font-size: 12px; color: #665d50; white-space: nowrap; }
+    #link {
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -82,7 +86,7 @@ export async function GET(
       white-space: nowrap;
       transition: opacity 0.15s;
     }
-    a:hover { opacity: 0.85; }
+    #link:hover { opacity: 0.85; }
     .arrow {
       font-size: 11px;
       color: #c4bfb4;
@@ -91,7 +95,7 @@ export async function GET(
       transition: opacity 0.15s;
       flex-shrink: 0;
     }
-    a:hover .arrow { opacity: 1; }
+    #link:hover .arrow { opacity: 1; }
     .dot {
       width: 8px;
       height: 8px;
@@ -120,7 +124,8 @@ export async function GET(
     <span class="sep">·</span>
     <span id="label">${label}</span>
     <span class="arrow">↗</span>
-  </a>
+  </a>${plan === "free" ? `
+  <a class="by" href="https://statsy.page/?utm_source=badge&amp;utm_medium=powered_by" target="_blank" rel="noopener">Powered by Statsy</a>` : ""}
   <script>
     var CONFIGS = {
       operational: { bg: '#e8f5ee', border: '#1a7a4a', dot: '#1a7a4a', text: '#1a7a4a' },

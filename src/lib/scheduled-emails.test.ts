@@ -1,3 +1,4 @@
+import { PLAN_LIMITS } from "./plan-shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { certificateHost, checkCertificate, daysLeft, runCertificateChecks, warningStage, type Certificate } from "./certificates";
@@ -288,7 +289,8 @@ describe("certificates", () => {
   });
 
   it("ignores services over the free limit and unreadable hosts", async () => {
-    const urls = ["https://a.test", "http://plain.test", "https://down.test", "https://over.test"];
+    const paged = Array.from({ length: PLAN_LIMITS.free.services - 2 }, () => "http://plain.test");
+    const urls = ["https://a.test", ...paged, "https://down.test", "https://over.test"];
     const { db } = fakeDb({ services: urls.map((u, i) => service(`s${i}`, u)) }, { u1: {} });
     const d = deps({ "over.test": cert(2) });
     expect(await runCertificateChecks(db, options(), d)).toEqual({ hosts: 2, unreadable: 2, failed_checks: 0, unchecked: 0 });

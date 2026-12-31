@@ -144,7 +144,7 @@ function HighlightedJs({ code }: { code: string }) {
 
 // ── Embed Badge Section ──────────────────────────────────────────────────────
 
-function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: string; status: string }[] }) {
+function EmbedBadgeSection({ slug, services, branded }: { slug: string; services: { id: string; status: string }[]; branded: boolean }) {
     const [activeTab, setActiveTab] = useState<"iframe" | "js">("iframe");
     const [copied, setCopied] = useState(false);
     const [badgeTick, setBadgeTick] = useState(0);
@@ -160,7 +160,7 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
 
     const iframeSnippet = `<iframe
   src="${badgeUrl}"
-  width="280"
+  width="${branded ? 420 : 280}"
   height="36"
   scrolling="no"
   style="border:none;overflow:hidden;"
@@ -186,7 +186,8 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
           + '<strong style="color:#1a1714;font-size:12px;">' + d.name + '</strong>'
           + '<span style="color:#c4bfb4;">·</span>'
           + d.label
-          + '</a>';
+          + '</a>'${branded ? `
+          + ' <a href="https://statsy.page/?utm_source=badge&utm_medium=powered_by" target="_blank" rel="noopener" style="margin-left:6px;font-size:12px;color:#665d50;font-family:-apple-system,BlinkMacSystemFont,sans-serif;">Powered by Statsy</a>'` : ""};
       });
   })();
 </script>`;
@@ -235,6 +236,14 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                         style={{ color: "#665d50" }}
                     >
                         Add a live status badge to your site.
+                        {branded && (
+                            <>
+                                {" "}
+                                <Link href="/billing" className="underline underline-offset-2 hover:text-[#1a1714]">
+                                    Pro removes the Statsy link
+                                </Link>
+                            </>
+                        )}
                     </p>
                 </div>
                 <Code2
@@ -280,7 +289,8 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                     <iframe
                         key={`${servicesSig}-${badgeTick}`}
                         src={badgeUrl}
-                        width={320}
+                        width={branded ? 420 : 320}
+                        className="max-w-full"
                         height={36}
                         style={{
                             border: "none",
@@ -917,7 +927,7 @@ export default function StatusPageClient({
                         >
                             Upgrade to Pro
                         </Link>{" "}
-                        for up to 10 services.
+                        for up to {PLAN_LIMITS.pro.services} services.
                     </p>
                 )}
 
@@ -1098,59 +1108,7 @@ export default function StatusPageClient({
                 )}
             </section>
 
-            {/* ── EMBED BADGE (Pro only) ── */}
-            {plan === "pro" ? (
-                <EmbedBadgeSection slug={page.slug} services={localServices} />
-            ) : (
-                <section className="mb-10">
-                    <div
-                        className="flex items-center justify-between px-6 py-5 rounded-[4px]"
-                        style={{
-                            border: "1.5px solid #e4dfd4",
-                            background: "white",
-                            opacity: 0.7,
-                        }}
-                    >
-                        <div className="flex items-center gap-3">
-                            <Code2 size={18} style={{ color: "#665d50" }} />
-                            <div>
-                                <p
-                                    className="text-sm font-semibold"
-                                    style={{ color: "#1a1714" }}
-                                >
-                                    Status badge for your site
-                                </p>
-                                <p
-                                    className="text-xs mt-0.5"
-                                    style={{ color: "#665d50" }}
-                                >
-                                    Add a live badge to your website.{" "}
-                                    <Link
-                                        href="/billing"
-                                        style={{
-                                            color: "#b83a06",
-                                            textDecoration: "underline",
-                                        }}
-                                    >
-                                        Upgrade to Pro
-                                    </Link>{" "}
-                                    to unlock.
-                                </p>
-                            </div>
-                        </div>
-                        <span
-                            className="text-xs font-bold px-2.5 py-1 rounded-[2px]"
-                            style={{
-                                background: "#f5f2eb",
-                                color: "#665d50",
-                                border: "1.5px solid #e4dfd4",
-                            }}
-                        >
-                            Pro
-                        </span>
-                    </div>
-                </section>
-            )}
+            <EmbedBadgeSection slug={page.slug} services={localServices} branded={plan === "free"} />
 
             {/* Modals */}
             {showAddModal && (

@@ -18,7 +18,7 @@ Plan limits live in `src/lib/plan-shared.ts`; pricing copy lives in `public/land
 | Incident history | 7 days | 90 days |
 | Monitoring interval | every 5 min | every 1 min, custom per service |
 | Domain | Statsy subdomain only (`slug.statsy.page`) | Custom domain |
-| Embeddable status badge | No | Yes |
+| Embeddable status badge | Yes, with a "Powered by Statsy" link | Yes, no Statsy link |
 | Statsy branding | Shown | Removable |
 
 - No credit card required for Free.
@@ -42,10 +42,10 @@ Plan limits live in `src/lib/plan-shared.ts`; pricing copy lives in `public/land
 - The homepage runs one real check on any address a visitor enters, without an account
 - One-step setup: paste a URL to get a page with monitoring on
 - Live-updating public page
-- Embeddable badge (iframe) + public JSON badge API — Pro only
+- Embeddable badge (iframe) + public JSON badge API (both plans; Free badges carry a "Powered by Statsy" link)
 
 ## Never claim
-- Custom domain or badge on the Free plan
+- Custom domain on the Free plan
 - SMS, on-call, or generic webhook alerts (not built; only Discord and Slack webhooks exist)
 - Customer counts, uptime SLAs, or testimonials that aren't in this file
 - Anything about a competitor without a source URL checked in the same run
