@@ -5,7 +5,7 @@ first and rewrites it during the weekly review. Keep it under ~150 lines: merge,
 don't append forever.
 
 ## Goal
-More people finding statsy.page through search (Google, Bing, AI answers) and signing up.
+More signups that start monitoring a URL. Search clicks (Google, Bing, AI answers) feed that; impressions alone don't count.
 
 ## Audience
 Indie hackers and small SaaS teams with paying users but no status page.
@@ -41,10 +41,7 @@ emails and churn during outages.
   questions; skip queries where the honest answer undercuts the pitch.
 - Cheap wins: a page at position 8-20 with impressions and 0 clicks is worth a
   title/description rewrite before any new post (done for instatus-alternatives).
-- Build: `npm run build` fails here on missing Supabase env vars (static export of
-  `/login`), unrelated to content. Fall back to `npm run lint` + gray-matter
-  frontmatter check, confirm it's the same `/login` error, and note it in the LOG.
-  Lint has 8 errors / 7 warnings in untouched app files; don't count those.
+- Checks: `node scripts/check-content.mjs` replaces the old build and lint routine. The auto-merge runs it too.
 - Competitor claims: 2026-10-11 re-verified StatusPage (custom domain on $29 Hobby, free plan exists) and Better Stack (free page, extra $15); Freshstatus removed (unverified). Always fetch the pricing page in the same run.
 - Competitor claims age: the "Instatus has no monitoring / no middle tier" claim was false (Instatus Free has 15 monitors, 2-min checks). Re-verify the competitor table rows (Better Stack, Freshstatus, StatusPage, Kuma) on pricing pages before relying on them; don't claim what competitors lack.
 - Deploy proof: `/blog/[slug]` returns 200 with a generic noindex fallback while a
@@ -54,60 +51,38 @@ emails and churn during outages.
   `origin/main`; if not within 10 min, flag NEEDS FERREY and stop. LOG.md on
   `main` is the only memory between runs. (Runs 09-28..10-02 were lost this way,
   which also blew the 2-posts-per-week cap.)
-- 2026-10-05 weekly review: the site gets ~250 impressions / 3 clicks per 28 days,
-  and ~half of impressions are the brand query. GSC lags ~3 days and has not yet
-  shown the 5 posts published 09-29..10-02 (only how-to-tell-users shows, 1 impr
-  at pos 32). Judging them before ~mid-October is premature. Signups: 1 in 28d.
+- Search Console data lags about 3 days, and new posts take 2 to 4 weeks to settle.
 
-## Next steps (set 2026-12-28, weekly review)
-- Cap: max 1 new post per week while data is thin. Last post 12-17; a post is allowed now. 21 posts; volume is not the bottleneck.
-- Evidence (GSC 11-28..12-25): 2302 impr, 6 clicks, avg pos 22.0. Impressions flat vs 12-21 (2246) and 4 weeks ago +~15%. Signups endpoint returned `db_failed` today (earlier: 7-10 per 28d, 25 users); not attributable to search anyway.
-- Only maintenance pages earn clicks: `maintenance-message-examples-for-your-website` (1289 impr, 3 clicks, pos 25.8), maintenance-announce (151 impr, 1 click, pos 37), post-incident-review (39 impr, 1 click, pos 16). Everything else: 0 clicks.
-- Nov/Dec bets so far: email-reply 87 impr pos 5.6 (page 1, 0 clicks), Twitter 7 impr, 503 4 impr, outage-examples absent from GSC 18 days on (needs Ferrey to request indexing). Judge ~01-05.
-- Maintenance long tail is the demand: "planned maintenance message" 54 impr pos 50, "site maintenance message" 43 pos 51, "maintenance page examples" 41 pos 53, "site down message" 26 pos 44, "down for maintenance page" 20 pos 50. All sit far below the examples post (pos 26) -> next task: improve that post's coverage (sections for planned/site-down/website-text wording, more copy-paste variants) rather than a 22nd post.
-- Page 1 with 0 clicks: how-to-tell-users (76 impr, pos 9), email-reply (pos 5.6). Don't tweak titles again.
-- Biggest lever is off-site (X, Indie Hackers, directories); only Ferrey can do it.
-- Verified 11-28 from GitHub READMEs: Uptime Kuma = MIT, self-hosted, monitoring, multiple status pages, custom domains. Cachet = self-hosted, custom source-available license, README describes no monitoring. Unverified: Statping mention in status-page-for-indie-developers.
+## Where things stand (GSC 12-01..12-28)
+- 6 clicks, 2,354 impressions, average position 22.1. 8 signups in 28 days, 26 users. Where they came from is unknown: signup sources are only recorded from January 2027.
+- October to December was mostly new posts and "no content change" days. Volume isn't the bottleneck: 21 posts, and most get no clicks.
+- Maintenance wording is the demand: the examples post has 1,372 impressions at position 25.9, and its long-tail queries sit at 44 to 54.
+- Page 1 with 0 clicks: how-to-reply-to-customer-emails (87 impr, 5.6), how-to-tell-users (76 impr, 9).
+- One step from page 1: degraded-vs-outage (173 impr, 15.9).
+- status-page-outage-message-examples (12-10) isn't showing in Google at all. Check `?part=index` first.
+
+## Plan for the first weeks of January
+Done 12-31, now cooling down until 01-21: the maintenance examples post (messages moved to the first screen, headings match the queries) and degraded-vs-outage (table first, new title). Both alternatives posts have an inbound link now.
+
+1. The two page-1 posts with 0 clicks: read the results page and see what is taking the click (an AI answer, a template site), then make one rewrite each.
+2. Outage examples: fix the indexing problem before writing anything similar.
+3. Re-check every competitor price in the two alternatives posts, and link to each from two more posts.
+
+## NEEDS FERREY (open)
+- Request indexing in Search Console for /blog/status-page-outage-message-examples
+- Post the drafts in `marketing/OUTREACH.md`
 
 ## Experiments
-| Started | Hypothesis | Measure | Result |
-|---|---|---|---|
-| 2026-09-27 | New title/description on `instatus-alternatives.mdx` (was ranking #11.3, 23 impr, 0 clicks) will raise CTR | Clicks/CTR for that page and "instatus alternative(s)" queries in seo-stats | Pending — position 8 (36 impr) as of 2026-10-05, clicks still 0. Position is moving, CTR isn't yet; give it another 1-2 weeks before trying a second description rewrite |
-| 2026-09-29 | New post `how-to-tell-users-your-app-is-down.mdx` will rank for that long-tail phrase within a few weeks (no direct competing content found) | Position/impressions for "how to tell users your app is down" and related phrasing in seo-stats byQuery | Pending — not yet showing in byQuery as of 2026-10-02 |
-| 2026-09-30 | New post `status-page-for-supabase-app.mdx` will rank for "status page for supabase app" | Position/impressions for "supabase status page" phrasing in seo-stats byQuery | Pending — published 2026-10-02 (merged late). Later runs judged the query's intent wrong ("is Supabase down"); expect weak results, keep as an internal-link target |
-| 2026-10-01 | New post `how-to-announce-scheduled-maintenance-to-users.mdx` will rank for that long-tail phrase (top results were generic templates) | Position/impressions for "announce scheduled maintenance" phrasing in seo-stats byQuery | Pending — published 2026-10-02 (merged late), no data yet |
-| 2026-10-08 | New post `what-to-write-in-a-status-page-incident-update.mdx` will rank for incident-update wording queries via a worked four-stage timeline | Position/impressions for "incident update" phrasing in byQuery | Pending, published 2026-10-08 |
-| 2026-10-09 | New post `how-often-should-uptime-checks-run.mdx` will rank for uptime-interval how-to queries | Position/impressions for "how often should uptime checks run" phrasing | Pending, published 2026-10-09 |
-| 2026-11-01 | Title/description rewrite of `how-to-tell-users-your-app-is-down.mdx` (pos 14.5, 50 impr, 0 clicks) leading with the exact query will lift it to page 1 / earn clicks | Position/CTR of that page in byPage | Pending; baseline pos 14.5 |
-| 2026-11-09 | Second title/description rewrite of `instatus-alternatives.mdx` ("instatus alternatives" pos 4.8, 194 impr, 0 clicks) to a plainer query-first title | Clicks/CTR on that query and page in byPage | Pending; baseline 243 impr, 1 click, pos 5.2 |
-| 2026-11-12 | New post `degraded-vs-outage-status-page.mdx` will reach page 1-2 for degraded/outage status wording queries (no small-team decision test found) | Position/impressions in byPage | Pending; published 2026-11-12 |
-| 2026-11-26 | New post `status-page-vs-twitter-for-outage-updates.mdx` will reach page 1-2 for "status page vs twitter" / outage-communication channel queries (only vendor generic posts found) | Position/impressions in byPage | Pending; published 2026-11-26 |
-| 2026-12-03 | New post `how-to-reply-to-customer-emails-during-an-outage.mdx` will reach page 1-2 for outage customer-reply / support-email-template queries (only vendor generic posts found) | Position/impressions in byPage | Pending; published 2026-12-03 |
-| 2026-12-10 | New post `status-page-outage-message-examples.mdx` (scenario-based copy-paste outage messages) will reach page 1-3 for status page / outage message example queries and earn clicks like the maintenance examples post | Position/impressions/clicks in byPage | Pending; published 2026-12-10 |
-| 2026-12-17 | New post `how-to-build-a-maintenance-page-503.mdx` (technical 503 + Retry-After how-to) will reach page 1-3 for maintenance page queries and earn clicks like the maintenance examples post | Position/impressions/clicks in byPage | Pending; published 2026-12-17 |
-| 2026-10-02 | New post `status-page-vs-uptime-monitoring.mdx` will rank for "status page vs uptime monitoring" / "do I need both" phrasing — competitive query (statuspage.me has a near-identical angle) but matches audience pitch tightly | Position/impressions for those phrases in seo-stats byQuery | Pending — published 2026-10-02, no data yet |
+Columns: started, change, starting numbers, check on, result. Results older than 60 days become one line under Known lessons.
 
-## Target keywords
-| Keyword | Post | Last position seen | Checked |
-|---|---|---|---|
-| statsy (brand) | homepage | 6.0 (102 impr, 1 click) | 2026-11-30 |
-| instatus alternative | instatus-alternatives | 10.1 (10 impr) | 2026-11-02 |
-| instatus alternatives | instatus-alternatives | 6.6 (321 impr, 0 clicks) | 2026-11-30 |
-| (page-level) instatus-alternatives | instatus-alternatives | 5.6 (82 impr, 1 click) | 2026-11-02 |
-| statuspage alternative | statuspage-alternatives | 26.5 page-level (43 impr) | 2026-11-02 |
-| statuspage alternatives | statuspage-alternatives | 50.3 | 2026-10-02 |
-| statuspage.io alternatives | statuspage-alternatives | 30.8 | 2026-09-29 |
-| alternative to statuspage io | statuspage-alternatives | 40.8 | 2026-09-29 |
-| statuspage cost | statuspage-alternatives | 3 | 2026-09-29 |
-| cheap status page | (none — needs a listicle, deprioritized) | 60.4 | 2026-09-29 |
-| how to tell users your app is down | how-to-tell-users-your-app-is-down | page-level 14 (52 impr, 0 clicks) | 2026-11-02 |
-| how to announce scheduled maintenance to users | how-to-announce-scheduled-maintenance-to-users | page-level 52.4 (147 impr) | 2026-11-02 |
-| status page vs uptime monitoring | status-page-vs-uptime-monitoring | page-level 44.1 (66 impr) | 2026-11-02 |
-| what to write in a status page incident update | what-to-write-in-a-status-page-incident-update | page-level 5.9 (40 impr) | 2026-11-02 |
-| what services to list on a status page | what-services-to-list-on-your-status-page | not yet indexed (published 2026-10-22) | 2026-10-22 |
-| where to host your status page | where-to-host-your-status-page | not yet indexed (published 2026-10-29) | 2026-10-29 |
-| status page for supabase app | status-page-for-supabase-app (exists; query deprioritized, wrong intent) | not yet indexed | 2026-10-02 |
-| how often should uptime checks run | how-often-should-uptime-checks-run | page-level 11.1 (15 impr) | 2026-11-02 |
-| post-incident review template for small teams | post-incident-review-template-for-small-teams | not yet indexed (published 2026-10-17) | 2026-10-17 |
-| status page email notifications | status-page-email-notifications | not yet indexed (live, IndexNow pinged 10-16) | 2026-10-16 |
-| statuspage custom domain alternatives | statuspage-alternatives | 10 (1 impr) | 2026-10-12 |
+| Started | Change | Starting numbers | Check on | Result |
+|---|---|---|---|---|
+| 2026-12-03 | New: how-to-reply-to-customer-emails-during-an-outage | none | 2027-01-05 | 87 impr, position 5.6, 0 clicks on 12-28 |
+| 2026-12-31 | maintenance-message-examples: 16 messages, short ones first | 1,372 impr, position 25.9 | 2027-01-21 | |
+| 2026-12-31 | degraded-vs-outage: comparison table first, new title | 173 impr, position 15.9 | 2027-01-21 | |
+| 2026-12-10 | New: status-page-outage-message-examples | none | 2027-01-05 | not in Google on 12-28 |
+| 2026-12-17 | New: how-to-build-a-maintenance-page-503 | none | 2027-01-14 | 4 impr on 12-28 |
+
+The September to November experiments are closed. Title rewrites alone didn't earn clicks (instatus-alternatives, how-to-tell-users).
+
+Positions per query and page come from seo-stats, so they aren't copied here.

@@ -1,9 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { createSign, timingSafeEqual } from "crypto";
+import sitemap from "@/app/sitemap";
+import { cleanSource, findOpportunities, withChange } from "@/lib/seo-insights";
+import { createTimeoutFetch } from "@/lib/supabase/resilience";
 
 // Read-only marketing stats for the daily SEO agent: Google Search Console
-// performance + signup counts. Protected by SEO_STATS_TOKEN (Bearer).
+// performance, index coverage and signup counts. Protected by SEO_STATS_TOKEN (Bearer).
+// Ask for one part at a time with ?part=search, ?part=signups or ?part=index.
+// Without it you get search and signups, not the slower index check.
 //
 // Env:
 //   SEO_STATS_TOKEN              random secret shared with the agent
@@ -11,11 +16,13 @@ import { createSign, timingSafeEqual } from "crypto";
 //   GSC_SITE_URL                 e.g. "sc-domain:statsy.page" or "https://statsy.page/"
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Search Console data lags ~2-3 days; end the window before the gap.
 const GSC_LAG_DAYS = 3;
 const WINDOW_DAYS = 28;
+const MAX_INSPECTIONS = 60;
 
 function authorized(req: NextRequest): boolean {
   const expected = process.env.SEO_STATS_TOKEN;
@@ -62,6 +69,7 @@ async function getGoogleAccessToken(): Promise<string> {
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
       assertion: `${header}.${claims}.${signature}`,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`google_token_${res.status}`);
   const data = (await res.json()) as { access_token: string };
@@ -84,12 +92,14 @@ async function querySearchConsole(
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ startDate, endDate, dimensions, rowLimit }),
+      signal: AbortSignal.timeout(20_000),
     },
   );
   if (!res.ok) throw new Error(`gsc_${res.status}`);
   const data = (await res.json()) as { rows?: GscRow[] };
   return (data.rows ?? []).map((r) => ({
     key: r.keys?.join(" | ") ?? "total",
+    keys: r.keys ?? [],
     clicks: r.clicks,
     impressions: r.impressions,
     ctr: Math.round(r.ctr * 1000) / 10,
@@ -97,32 +107,107 @@ async function querySearchConsole(
   }));
 }
 
+function slim<T extends { keys: string[] }>(source: T): Omit<T, "keys"> {
+  const { keys: _, ...row } = source;
+  void _;
+  return row;
+}
+
 async function getSearchConsoleStats() {
   if (!process.env.GSC_SERVICE_ACCOUNT_JSON || !process.env.GSC_SITE_URL) {
     return { error: "gsc_not_configured" };
   }
   const end = new Date(Date.now() - GSC_LAG_DAYS * DAY_MS);
-  const start = new Date(end.getTime() - (WINDOW_DAYS - 1) * DAY_MS);
-  const [startDate, endDate] = [isoDate(start), isoDate(end)];
+  const [startDate, endDate] = [isoDate(new Date(end.getTime() - (WINDOW_DAYS - 1) * DAY_MS)), isoDate(end)];
+  const prevStart = isoDate(new Date(end.getTime() - (2 * WINDOW_DAYS - 1) * DAY_MS));
+  const prevEnd = isoDate(new Date(end.getTime() - WINDOW_DAYS * DAY_MS));
 
   try {
     const token = await getGoogleAccessToken();
-    const [totals, byQuery, byPage, byDate] = await Promise.all([
-      querySearchConsole(token, startDate, endDate, [], 1),
-      querySearchConsole(token, startDate, endDate, ["query"], 100),
-      querySearchConsole(token, startDate, endDate, ["page"], 50),
-      querySearchConsole(token, startDate, endDate, ["date"], WINDOW_DAYS),
+    const query = (dimensions: string[], rowLimit: number, previous = false) =>
+      querySearchConsole(token, previous ? prevStart : startDate, previous ? prevEnd : endDate, dimensions, rowLimit);
+    const [totals, prevTotals, byQuery, prevByQuery, byPage, prevByPage, byPageQuery, byDate, byCountry, byDevice] = await Promise.all([
+      query([], 1), query([], 1, true),
+      query(["query"], 150), query(["query"], 500, true),
+      query(["page"], 100), query(["page"], 100, true),
+      query(["page", "query"], 1000),
+      query(["date"], WINDOW_DAYS), query(["country"], 8), query(["device"], 3),
     ]);
-    return { startDate, endDate, totals: totals[0] ?? null, byQuery, byPage, byDate };
+    const pairs = byPageQuery.map(({ keys, ...r }) => ({ ...r, page: keys[0], query: keys[1] }));
+    return {
+      startDate, endDate,
+      totals: totals[0] ?? null,
+      previousTotals: prevTotals[0] ?? null,
+      opportunities: findOpportunities(pairs, byPage, prevByPage),
+      byQuery: withChange(byQuery, prevByQuery).map(slim),
+      byPage: withChange(byPage, prevByPage).map(slim),
+      byDate: byDate.map(slim), byCountry: byCountry.map(slim), byDevice: byDevice.map(slim),
+    };
   } catch (e) {
     return { startDate, endDate, error: e instanceof Error ? e.message : "gsc_failed" };
   }
+}
+
+// Whether Google has each sitemap page in its index, and when it last looked.
+async function getIndexStatus() {
+  if (!process.env.GSC_SERVICE_ACCOUNT_JSON || !process.env.GSC_SITE_URL) {
+    return { error: "gsc_not_configured" };
+  }
+  try {
+    const token = await getGoogleAccessToken();
+    const urls = (await sitemap()).map((e) => e.url).slice(0, MAX_INSPECTIONS);
+    const pages = await mapLimit(urls, 8, async (url) => {
+      try {
+        const res = await fetch("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ inspectionUrl: url, siteUrl: process.env.GSC_SITE_URL }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (!res.ok) return { url, error: `inspect_${res.status}` };
+        const status = ((await res.json()) as { inspectionResult?: { indexStatusResult?: Record<string, string> } })
+          .inspectionResult?.indexStatusResult;
+        return {
+          url,
+          indexed: status?.verdict === "PASS",
+          state: status?.coverageState ?? "unknown",
+          lastCrawl: status?.lastCrawlTime ?? null,
+          googleCanonical: status?.googleCanonical !== url ? status?.googleCanonical : undefined,
+        };
+      } catch {
+        return { url, error: "inspect_timeout" };
+      }
+    });
+    return {
+      checked: pages.length,
+      indexed: pages.filter((p) => "indexed" in p && p.indexed).length,
+      notIndexed: pages.filter((p) => !("indexed" in p) || !p.indexed),
+      pages,
+    };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "inspect_failed" };
+  }
+}
+
+async function mapLimit<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await run(items[i]);
+      }
+    }),
+  );
+  return out;
 }
 
 async function getSignupStats() {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { global: { fetch: createTimeoutFetch({ requestMs: 10_000, totalMs: 20_000 }) } },
   );
   const since = new Date(Date.now() - WINDOW_DAYS * DAY_MS).toISOString();
 
@@ -144,8 +229,19 @@ async function getSignupStats() {
   const recentSignups = users.users.map((u) => u.created_at).filter((d) => d >= since);
   // How far recent signups got: page, then service, then a monitored URL.
   const recentIds = new Set(users.users.filter((u) => u.created_at >= since).map((u) => u.id));
+  const monitoringIds = new Set((allPages ?? []).filter((p) => p.services.some((x) => x.monitor_url)).map((p) => p.user_id));
   const reached = (test: (services: { monitor_url: string | null }[]) => boolean) =>
     new Set((allPages ?? []).filter((p) => recentIds.has(p.user_id) && test(p.services)).map((p) => p.user_id)).size;
+
+  const bySource = users.users
+    .filter((u) => u.created_at >= since)
+    .reduce<Record<string, { signups: number; monitoring: number }>>((acc, u) => {
+      const source = cleanSource(u.user_metadata?.source) ?? "unknown";
+      acc[source] ??= { signups: 0, monitoring: 0 };
+      acc[source].signups++;
+      if (monitoringIds.has(u.id)) acc[source].monitoring++;
+      return acc;
+    }, {});
 
   const pageDates = (pages ?? []).map((p) => p.created_at as string);
 
@@ -159,6 +255,8 @@ async function getSignupStats() {
       addedService: reached((s) => s.length > 0),
       monitoring: reached((s) => s.some((x) => x.monitor_url)),
     },
+    // The page each signup came from, and how many of them went on to monitor a URL.
+    bySource,
     statusPagesCreated: pageDates.length,
     statusPagesPerDay: perDay(pageDates),
   };
@@ -168,9 +266,14 @@ export async function GET(req: NextRequest) {
   if (!authorized(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const [searchConsole, signups] = await Promise.all([getSearchConsoleStats(), getSignupStats()]);
+  const part = req.nextUrl.searchParams.get("part");
+  const [searchConsole, signups, index] = await Promise.all([
+    !part || part === "search" ? getSearchConsoleStats() : undefined,
+    !part || part === "signups" ? getSignupStats() : undefined,
+    part === "index" ? getIndexStatus() : undefined,
+  ]);
   return NextResponse.json(
-    { generatedAt: new Date().toISOString(), searchConsole, signups },
+    { generatedAt: new Date().toISOString(), searchConsole, signups, index },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

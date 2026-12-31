@@ -36,7 +36,7 @@ const CORS_HEADERS = {
 const PUBLIC_API_ROUTES = ["/api/subscribe", "/api/public-status/"];
 
 // First path segments that belong to the app, never to a status page.
-const APP_PATHS = new Set(["api", "dashboard", "billing", "callback", "badge", "blog", "landing", "_next"]);
+const APP_PATHS = new Set(["api", "dashboard", "billing", "callback", "badge", "blog", "tools", "landing", "_next"]);
 
 // Static landing pages bundled in public/landing/, served at clean root URLs.
 const LANDING_PAGES: Record<string, string> = {
@@ -99,7 +99,7 @@ export async function proxy(request: NextRequest) {
 
         if (page?.slug) {
             const url = request.nextUrl.clone();
-            url.pathname = `/${page.slug}`;
+            url.pathname = `/${page.slug}${pathname === "/feed.xml" ? pathname : ""}`;
             return NextResponse.rewrite(url, forward);
         }
 

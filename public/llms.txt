@@ -12,6 +12,15 @@ Statsy checks each URL on a schedule: every 5 minutes on Free, every minute on P
 - [Blog](https://statsy.page/blog): guides on status pages, monitoring and incident updates
 - [Terms, privacy and refunds](https://statsy.page/terms)
 
+## Free tools
+
+No account needed.
+
+- [Maintenance message generator](https://statsy.page/tools/maintenance-message-generator): wording for planned, in-progress, late, finished and site down messages, for a banner, email, status page or X
+- [Maintenance page generator](https://statsy.page/tools/maintenance-page-generator): a "down for maintenance" page as one HTML file, with code to serve it as HTTP 503 on nginx, Next.js, Cloudflare Workers and Express
+- [Uptime calculator](https://statsy.page/tools/uptime-calculator): allowed downtime for an uptime percentage, and the reverse
+- [Website down checker](https://statsy.page/tools/website-down-checker): one check of a website from one location, with status code and response time
+
 ## Public status pages
 
 Each page lives at `{slug}.statsy.page`, or on a custom domain on Pro. It shows the current state of each service, uptime history, incident updates and scheduled maintenance.

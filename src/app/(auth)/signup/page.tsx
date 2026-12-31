@@ -39,6 +39,18 @@ export default function SignupPage() {
     setWantsPro(params.get("plan") === "pro");
   }, []);
 
+  // Which of our own pages sent this visitor, so we know what brings people in.
+  function signupSource(): string {
+    const campaign = new URLSearchParams(window.location.search).get("utm_source");
+    if (campaign) return campaign;
+    try {
+      const from = new URL(document.referrer);
+      return from.host === window.location.host ? from.pathname : from.hostname;
+    } catch {
+      return "direct";
+    }
+  }
+
   function validate(): boolean {
     const errors: FieldErrors = {};
     if (!email.trim()) {
@@ -65,7 +77,7 @@ export default function SignupPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, site, plan: wantsPro ? "pro" : undefined }),
+        body: JSON.stringify({ email, password, site, plan: wantsPro ? "pro" : undefined, source: signupSource() }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setAuthError(body.error ?? "Something went wrong. Please try again.");

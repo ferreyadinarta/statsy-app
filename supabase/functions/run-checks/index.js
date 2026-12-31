@@ -46,6 +46,7 @@ function getResend() {
 }
 var MAX_ATTEMPTS = 4;
 var BATCH_SIZE = 100;
+var ALREADY_SENT = "invalid_idempotent_request";
 var REQUEST_SPACING_MS = 550;
 var POWERED_BY_URL = "https://statsy.page?utm_source=email&amp;utm_medium=powered_by";
 var nextRequestAt = 0;
@@ -60,12 +61,11 @@ function canRetry(error) {
   const { statusCode } = error;
   return statusCode === null || statusCode === 429 || statusCode >= 500 || error.name === "concurrent_idempotent_requests";
 }
-async function requestWithRetry(label, request) {
-  const key = crypto.randomUUID();
+async function requestWithRetry(label, request, key = crypto.randomUUID()) {
   for (let attempt = 1; ; attempt++) {
     await waitForSlot();
     const result = await request(key);
-    if (!result.error) return result;
+    if (!result.error || result.error.name === ALREADY_SENT) return result;
     if (attempt < MAX_ATTEMPTS && canRetry(result.error)) {
       const retryAfterMs = Number(result.headers?.["retry-after"]) * 1e3 || 0;
       await sleep(Math.min(Math.max(retryAfterMs, 500 * 2 ** (attempt - 1)), 5e3));
@@ -76,13 +76,18 @@ async function requestWithRetry(label, request) {
     return { ...result, error: { ...result.error, message } };
   }
 }
-function trySendEmail(label, email) {
-  return requestWithRetry(label, (idempotencyKey) => getResend().emails.send(email, { idempotencyKey }));
+function trySendEmail(label, email, key) {
+  return requestWithRetry(label, (idempotencyKey) => getResend().emails.send(email, { idempotencyKey }), key);
 }
-async function sendEmail(label, email) {
-  const result = await trySendEmail(label, email);
-  if (result.error) throw new Error(`Email failed (${label}): ${result.error.name}`);
-  return result;
+var EmailRejectedError = class extends Error {
+};
+async function sendEmail(label, email, key) {
+  const result = await trySendEmail(label, email, key);
+  if (!result.error || result.error.name === ALREADY_SENT) return result;
+  const { statusCode, name } = result.error;
+  const message = `Email failed (${label}): ${name}`;
+  const refused = statusCode !== null && statusCode < 500 && name !== "concurrent_idempotent_requests";
+  throw refused ? new EmailRejectedError(message) : new Error(message);
 }
 async function sendToSubscribers(label, emails) {
   let failed = 0;
@@ -509,7 +514,11 @@ var PRIVATE_IPV4 = [
   /^192\.168\./,
   /^169\.254\./,
   /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-  /^0\./
+  /^0\./,
+  /^198\.1[89]\./,
+  /^192\.0\.0\./,
+  // Multicast, reserved and broadcast.
+  /^(22[4-9]|2[3-5]\d)\./
 ];
 function isPrivateIp(ip) {
   if (!ip.includes(":")) return PRIVATE_IPV4.some((re) => re.test(ip));
@@ -525,12 +534,19 @@ function isPrivateIp(ip) {
     const [high, low] = embedded.slice(1).map((part) => parseInt(part, 16));
     return isPrivateIp([high >> 8, high & 255, low >> 8, low & 255].join("."));
   }
-  return /^f[cd][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
+  return /^f[cdf][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
 }
 function ipLiteral(hostname) {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return hostname;
   if (hostname.startsWith("[") && hostname.endsWith("]")) return hostname.slice(1, -1);
   return null;
+}
+async function resolvePublicHost(hostname, lookupHost2) {
+  const literal = ipLiteral(hostname);
+  const lookups = literal ? [] : await Promise.allSettled([lookupHost2(hostname, 4), lookupHost2(hostname, 6)]);
+  const addresses = literal ? [literal] : lookups.flatMap((l) => l.status === "fulfilled" ? l.value : []);
+  if (addresses.length === 0) return { check: "unresolvable", addresses };
+  return addresses.some(isPrivateIp) ? { check: "blocked", addresses: [] } : { check: "safe", addresses };
 }
 async function checkUrl(urlStr, lookupHost2) {
   let url;
@@ -540,12 +556,7 @@ async function checkUrl(urlStr, lookupHost2) {
     return "unresolvable";
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return "blocked";
-  const literal = ipLiteral(url.hostname);
-  if (literal) return isPrivateIp(literal) ? "blocked" : "safe";
-  const lookups = await Promise.allSettled([lookupHost2(url.hostname, 4), lookupHost2(url.hostname, 6)]);
-  const addresses = lookups.flatMap((l) => l.status === "fulfilled" ? l.value : []);
-  if (addresses.length === 0) return "unresolvable";
-  return addresses.some(isPrivateIp) ? "blocked" : "safe";
+  return (await resolvePublicHost(url.hostname, lookupHost2)).check;
 }
 async function probeUrl(monitorUrl, lookupHost2, ping = fetch) {
   const start = Date.now();

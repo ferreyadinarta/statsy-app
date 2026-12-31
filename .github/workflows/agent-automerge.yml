@@ -27,18 +27,27 @@ jobs:
           changed=$(git diff --name-only origin/main...HEAD)
           echo "Changed files:"; echo "$changed"
           blocked=$(echo "$changed" | grep -vE '^(content/blog/|marketing/|public/llms\.txt$)' || true)
+          # The agent can't rewrite its own instructions.
+          own=$(echo "$changed" | grep -E '^marketing/AGENT_PROMPT\.md$' || true)
+          blocked="$blocked$own"
           if [ -n "$blocked" ]; then
             echo "::error::Branch touches files outside content/blog/, marketing/, public/llms.txt. Not merging:"
             echo "$blocked"
             exit 1
           fi
 
-      - name: Rebase onto main and push
+      - name: Rebase onto main
         run: |
           git config user.name "Ferrey Adinarta"
           git config user.email "100986961+ferreyadinarta@users.noreply.github.com"
           git rebase origin/main
-          git push origin HEAD:main
+
+      # Branches can't change this script, so it is always main's copy.
+      - name: Check the posts
+        run: node scripts/check-content.mjs
+
+      - name: Push to main
+        run: git push origin HEAD:main
 
       - name: Delete the merged branch
         run: git push origin --delete "${GITHUB_REF_NAME}"

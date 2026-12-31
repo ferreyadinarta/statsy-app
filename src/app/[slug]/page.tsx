@@ -8,6 +8,7 @@ import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/
 import { getUptime } from "@/lib/uptime-server";
 import { getOverallStatus, OVERALL_LABEL } from "@/lib/overall-status";
 import { scriptJson } from "@/lib/html";
+import { feedUrl, publicPageUrl } from "@/lib/status-feed";
 import { cache } from "react";
 
 // Show the error page instead of "not found" or a false "all operational".
@@ -76,7 +77,7 @@ export async function generateMetadata({
 
     const title = `${page.name} Status`;
     const description = `Live status and incident updates for ${page.name}. Check if all systems are operational.`;
-    const url = page.custom_domain ? `https://${page.custom_domain}` : `https://${slug}.statsy.page`;
+    const url = publicPageUrl(page);
 
     return {
         title,
@@ -95,6 +96,7 @@ export async function generateMetadata({
         },
         alternates: {
             canonical: url,
+            types: { "application/atom+xml": [{ url: feedUrl(page), title: `${page.name} status updates` }] },
         },
     };
 }
@@ -282,17 +284,22 @@ export default async function PublicStatusPage({ params }: PageProps) {
                     />
                 )}
             </main>
-            {ownerPlan === "free" && (
-                <footer className="px-4 py-8 text-center text-sm" style={{ borderTop: "1.5px solid #e4dfd4", color: "#665d50" }}>
-                    Status page by Statsy.{" "}
-                    <a
-                        href="https://statsy.page/?utm_source=status_page&utm_medium=footer"
-                        className="font-semibold underline underline-offset-2 text-[#1a1714] hover:text-[#b83a06]"
-                    >
-                        Make one for your site, free
-                    </a>
-                </footer>
-            )}
+            <footer className="px-4 py-8 text-center text-sm" style={{ borderTop: "1.5px solid #e4dfd4", color: "#665d50" }}>
+                {ownerPlan === "free" && (
+                    <p className="mb-2">
+                        Status page by Statsy.{" "}
+                        <a
+                            href="https://statsy.page/?utm_source=status_page&utm_medium=footer"
+                            className="font-semibold underline underline-offset-2 text-[#1a1714] hover:text-[#b83a06]"
+                        >
+                            Make one for your site, free
+                        </a>
+                    </p>
+                )}
+                <a href={feedUrl(page)} className="underline underline-offset-2 hover:text-[#b83a06]">
+                    RSS feed
+                </a>
+            </footer>
         </div>
         </>
     );

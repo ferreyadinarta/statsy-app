@@ -1,10 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { cleanSource } from "@/lib/seo-insights";
 import { normalizeUrl } from "@/lib/slug";
 import { sendSignupConfirmationEmail } from "@/lib/email";
 
 export async function POST(request: NextRequest) {
-  const { email, password, site, plan } = await request.json();
+  const { email, password, site, plan, source } = await request.json();
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Invalid email" }, { status: 400 });
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
     type: "signup",
     email,
     password,
-    options: { redirectTo },
+    options: { redirectTo, data: { source: cleanSource(source) } },
   });
 
   if (error) {

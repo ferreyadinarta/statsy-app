@@ -9,6 +9,8 @@ import CtaButton from "@/components/blog/CtaButton";
 import ScrollToTop from "@/components/blog/ScrollToTop";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import ShareButtons from "@/components/blog/ShareButtons";
+import SiteFooter from "@/components/site/SiteFooter";
+import SiteHeader from "@/components/site/SiteHeader";
 import type { Metadata } from "next";
 
 type PageProps = {
@@ -74,7 +76,7 @@ export default async function BlogPost({ params }: PageProps) {
     headline: post.title,
     description: post.description,
     datePublished: post.date,
-    dateModified: post.date,
+    dateModified: post.updated ?? post.date,
     author: {
       "@type": "Organization",
       name: post.author ?? "Statsy",
@@ -104,57 +106,7 @@ export default async function BlogPost({ params }: PageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <div className="min-h-screen" style={{ background: "#f5f2eb" }}>
-        <header
-          className="sticky top-0 z-50 flex items-center justify-between px-6 sm:px-12 py-5"
-          style={{
-            background: "rgba(245,242,235,0.95)",
-            backdropFilter: "blur(10px)",
-            borderBottom: "1.5px solid #e4dfd4",
-          }}
-        >
-          <Link href="/" className="flex items-center gap-2 no-underline">
-            <span
-              className="w-[7px] h-[7px] rounded-full flex-shrink-0"
-              style={{
-                background: "#e8500a",
-                animation: "blink 2.4s ease-in-out infinite",
-              }}
-            />
-            <span
-              className="text-lg font-black"
-              style={{
-                color: "#1a1714",
-                fontFamily: "var(--font-head)",
-                letterSpacing: "-0.03em",
-              }}
-            >
-              Statsy
-            </span>
-          </Link>
-          <nav className="flex items-center gap-6 text-sm">
-            <Link
-              href="/blog"
-              className="no-underline"
-              style={{ color: "#3d3830" }}
-            >
-              Blog
-            </Link>
-            <Link
-              href="/#pricing"
-              className="no-underline"
-              style={{ color: "#3d3830" }}
-            >
-              Pricing
-            </Link>
-            <Link
-              href="/signup"
-              className="px-3 py-1.5 rounded-[4px] no-underline text-xs font-semibold"
-              style={{ background: "#1a1714", color: "#f5f2eb" }}
-            >
-              Get Started Free
-            </Link>
-          </nav>
-        </header>
+        <SiteHeader />
 
         <main className="max-w-3xl mx-auto px-5 sm:px-12 pt-10 sm:pt-16 pb-16 sm:pb-24">
           <Link
@@ -253,13 +205,14 @@ export default async function BlogPost({ params }: PageProps) {
               >
                 Paste your URL and the page is live. Free for 3 services, no card.
               </p>
-              <Link
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a
                 href="/signup"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[4px] no-underline text-sm font-semibold"
-                style={{ background: "#e8500a", color: "#ffffff" }}
+                style={{ background: "#e8500a", color: "#1a1714" }}
               >
                 Create your status page
-              </Link>
+              </a>
             </div>
           </div>
 
@@ -301,6 +254,7 @@ export default async function BlogPost({ params }: PageProps) {
             </div>
           )}
         </main>
+        <SiteFooter />
       </div>
       <ScrollToTop />
     </>

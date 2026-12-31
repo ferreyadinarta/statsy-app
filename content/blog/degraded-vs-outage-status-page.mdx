@@ -1,8 +1,9 @@
 ---
-title: "Degraded vs Outage: Which Status Should Your Status Page Show?"
-description: "How to choose between operational, degraded and outage on your status page, with a simple test, real examples, and the cases where picking wrong costs trust."
+title: "Degraded Performance vs Outage: What Each Status Means"
+description: "Degraded means it still works, only worse. Outage means the task fails. A one-question test and seven worked examples for choosing the right status."
 quickAnswer: "Show degraded when users can still finish what they came to do, just slowly or with occasional errors. Show outage when a core action fails for the people trying it. If you are unsure, ask: would a user who hit this right now be able to complete their task?"
 date: "2026-11-12"
+updated: "2026-12-31"
 author: "Statsy"
 tags: ["status-page", "incident-communication", "monitoring"]
 ---
@@ -11,9 +12,13 @@ tags: ["status-page", "incident-communication", "monitoring"]
 Show degraded when users can still finish what they came to do, just slowly or with occasional errors. Show outage when a core action fails for the people trying it. If you are unsure, ask: would a user who hit this right now be able to complete their task?
 </QuickAnswer>
 
-Every status page has to answer one small question over and over: which colour does this row get? Green is easy and red is easy. The yellow in the middle is where small teams get it wrong, usually in the same direction: calling a real outage "degraded" because it sounds less bad.
+| Status | Can users finish their task? | What they notice | Example |
+|---|---|---|---|
+| Operational | Yes | Nothing unusual | Pages load as they normally do |
+| Degraded performance | Yes, but slowly or after a retry | Delays, occasional errors | Emails arrive 20 minutes late |
+| Outage | No | The feature fails | Login returns an error |
 
-This post gives you a test for choosing, a handful of examples from a typical SaaS, and the mistakes that cost you the most trust. It applies to any status page. Where we mention Statsy, the details match how Statsy works today.
+Green and red are easy. Yellow is where small teams slip, usually by calling a real outage "degraded" because it sounds less bad. The rest of this post covers how to tell them apart when it isn't obvious. It applies to any status page, and where it mentions Statsy, the details match how Statsy works today.
 
 ## The three states
 

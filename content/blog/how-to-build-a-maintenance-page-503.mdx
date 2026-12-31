@@ -15,6 +15,8 @@ Most "down for maintenance" pages are a nice-looking HTML file served with a `20
 
 This post covers the technical side of a maintenance page. For the wording, see [maintenance message examples](/blog/maintenance-message-examples-for-your-website), which has copy-paste templates.
 
+If you'd rather start from a finished file, our free [maintenance page generator](/tools/maintenance-page-generator) makes the HTML page and the 503 setup for nginx, Next.js, Cloudflare Workers and Express.
+
 ## Use 503, not 200
 
 HTTP has a status code for exactly this. Per [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503), `503 Service Unavailable` is for temporary conditions, and common causes are a server being down for maintenance or overloaded. MDN also says a user-friendly page explaining the problem should be sent along with it.

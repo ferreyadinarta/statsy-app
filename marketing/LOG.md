@@ -3,6 +3,12 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-31 (second entry, new way of working)
+- Did: restructured maintenance-message-examples (short messages first, 16 in total) and degraded-vs-outage (comparison table first). Added inbound links to both alternatives posts and to degraded-vs-outage.
+- Why: 1,372 impr at 25.9 and 173 impr at 15.9, the two biggest openings. The first screen of both was introduction, not the answer. This replaces the 12-29 maintenance edit, so measure from today.
+- Changed: seo-stats now returns ranked `opportunities`, signups by source and index status. `scripts/check-content.mjs` runs before every merge. The instructions live in `marketing/AGENT_PROMPT.md`.
+- Check on: 2027-01-21
+
 ## 2026-12-31
 - Health: OK. Homepage (canonical https://statsy.page), /blog, /sitemap.xml, /robots.txt and all 24 sitemap URLs: 200 for Googlebot UA, no cf-mitigated, no noindex (header or meta).
 - Stats (GSC 2026-12-01..12-28): 6 clicks, 2354 impressions, avg position 22.1. Signups: 8 in 28d (latest 12-29), 26 total users, 7 status pages created (signups endpoint works again). Brand "statsy" 184 impr pos 5.6, 1 click; maintenance-message-examples 1372 impr, 3 clicks, pos 25.9; maintenance-announce 136 impr, 1 click, pos 38.9; degraded-vs-outage 173 impr pos 15.9 (slowly improving); post-incident-review 39 impr, 1 click.

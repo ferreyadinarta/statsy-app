@@ -3,7 +3,7 @@ import { createTimeoutFetch } from "@/lib/supabase/resilience";
 import { buildUptime, dayWindow, type DailyStat, type UptimeMap } from "@/lib/uptime";
 
 // History is extra detail, so any failure returns nothing instead of breaking the page.
-export async function getUptime(serviceIds: string[], days: number): Promise<UptimeMap> {
+export async function getUptime(serviceIds: string[], days: number, withResponse = false): Promise<UptimeMap> {
   if (serviceIds.length === 0) return {};
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -17,5 +17,5 @@ export async function getUptime(serviceIds: string[], days: number): Promise<Upt
     .in("service_id", serviceIds)
     .gte("day", dayWindow(days, today)[0]);
   if (error) return {};
-  return buildUptime(data as DailyStat[], days, today);
+  return buildUptime(data as DailyStat[], days, today, withResponse);
 }

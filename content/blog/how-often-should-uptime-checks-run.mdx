@@ -53,7 +53,7 @@ The interval is useless if the check doesn't test anything real. A few rules:
 
 - **Check a URL that exercises something.** The homepage returning 200 doesn't prove your database is reachable. A small `/health` endpoint that runs a trivial query tells you more.
 - **Don't check a CDN-cached page and call it your app.** A cached page can answer fine while your backend is down.
-- **Watch for slow, not just dead.** Plenty of real incidents are "the app responds in 8 seconds." Statsy, for example, marks a service degraded when a successful response takes longer than 3 seconds twice in a row.
+- **Watch for slow, not just dead.** Plenty of real incidents are "the app responds in 8 seconds." Statsy, for example, marks a service [degraded](/blog/degraded-vs-outage-status-page) when a successful response takes longer than 3 seconds twice in a row.
 - **Mind your auth.** If the endpoint requires a login, an expired token will look like an outage. Statsy treats 401 and 403 responses as up, since they mean the server answered, so a protected endpoint won't false-alarm, but it also won't prove the protected logic works.
 
 ## The cost side

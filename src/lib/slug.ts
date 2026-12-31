@@ -1,7 +1,7 @@
 // Subdomains and root paths a status page must not take over.
 const RESERVED_SLUGS = new Set([
   "www", "api", "app", "admin", "dashboard", "billing", "login", "signup", "callback",
-  "forgot-password", "reset-password", "blog", "badge", "landing", "terms", "demo",
+  "forgot-password", "reset-password", "blog", "tools", "badge", "landing", "terms", "demo",
   "mail", "status", "support", "help", "docs", "statsy",
 ]);
 

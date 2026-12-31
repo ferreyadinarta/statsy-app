@@ -13,7 +13,12 @@ export type ServiceUptime = {
   uptimePct: number | null;
   avgResponseMs: number | null;
   measuredDays: number;
+  // Only loaded for the dashboard.
+  responseDays?: ResponseDay[];
 };
+
+// null: nothing answered that day, or nothing was checked.
+export type ResponseDay = { day: string; ms: number | null };
 
 export type UptimeMap = Record<string, ServiceUptime>;
 
@@ -31,7 +36,7 @@ export function dayWindow(days: number, today: Date): string[] {
 }
 
 // Days without checks stay null: unknown is not the same as up.
-export function buildUptime(rows: DailyStat[], days: number, today: Date): UptimeMap {
+export function buildUptime(rows: DailyStat[], days: number, today: Date, withResponse = false): UptimeMap {
   const window = dayWindow(days, today);
   const byService = new Map<string, Map<string, DailyStat>>();
   for (const row of rows) {
@@ -60,6 +65,13 @@ export function buildUptime(rows: DailyStat[], days: number, today: Date): Uptim
       uptimePct: percent(checks, failures),
       measuredDays: stats.size,
       avgResponseMs: successes > 0 ? Math.round(responseMs / successes) : null,
+      ...(withResponse ? {
+        responseDays: window.map((day) => {
+          const s = stats.get(day);
+          const answered = s ? s.checks - s.failures : 0;
+          return { day, ms: answered > 0 ? Math.round(Number(s!.response_ms_total) / answered) : null };
+        }),
+      } : {}),
     };
   }
   return result;
@@ -71,6 +83,25 @@ export const MIN_CHART_DAYS = 5;
 export function chartDays(days: UptimeDay[]): UptimeDay[] {
   if (days.filter((d) => d.uptime !== null).length < MIN_CHART_DAYS) return [];
   return days.slice(days.findIndex((d) => d.uptime !== null));
+}
+
+export function responseChartDays(days: ResponseDay[] = []): ResponseDay[] {
+  if (days.filter((d) => d.ms !== null).length < MIN_CHART_DAYS) return [];
+  return days.slice(days.findIndex((d) => d.ms !== null));
+}
+
+// An SVG path from 0 to max. Days without data leave a gap instead of a guess.
+export function responsePath(days: ResponseDay[], max: number, width: number, height: number): string {
+  const step = width / Math.max(1, days.length - 1);
+  const at = (n: number) => Number(n.toFixed(2));
+  return days.flatMap(({ ms }, i) => {
+    if (ms === null) return [];
+    const x = at(i * step);
+    const y = at(height - (ms / max) * height);
+    if (i > 0 && days[i - 1].ms !== null) return [`L${x} ${y}`];
+    // A lone day still shows, as a round line cap.
+    return [`M${x} ${y}${days[i + 1]?.ms == null ? "h0.01" : ""}`];
+  }).join("");
 }
 
 // Says how much history the number covers, so one good day never reads as 90.

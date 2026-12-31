@@ -388,7 +388,7 @@ describe("probeUrl", () => {
   });
 
   it("never requests a private address after a redirect", async () => {
-    for (const target of ["http://169.254.169.254/latest", "http://[::ffff:7f00:1]/", "file:///etc/passwd"]) {
+    for (const target of ["http://169.254.169.254/latest", "http://[::ffff:7f00:1]/", "http://198.18.0.1/", "http://224.0.0.1/", "http://[ff02::1]/", "file:///etc/passwd"]) {
       const ping = vi.fn(async () => redirect(target));
       expect(await probeUrl("https://a.com/", publicDns, ping)).toMatchObject({ outcome: "down" });
       expect(ping).toHaveBeenCalledOnce();

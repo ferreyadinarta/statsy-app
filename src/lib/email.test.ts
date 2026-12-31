@@ -9,6 +9,8 @@ vi.mock("resend", () => ({
 }));
 
 import {
+  EmailRejectedError,
+  sendCertificateEmail,
   sendIncidentNotification,
   sendOwnerStatusAlert,
   sendSignupConfirmationEmail,
@@ -186,5 +188,45 @@ describe("weekly digest", () => {
   it("links to the page when there is only one", async () => {
     expect((await digest(page)).html).toContain('href="https://statsy.page/dashboard/acme"');
     expect((await digest(page, { ...page, slug: "beta" })).html).toContain('href="https://statsy.page/dashboard"');
+  });
+});
+
+describe("scheduled email", () => {
+  const trial = { to: "owner@example.com", daysLeft: 3, idempotencyKey: "trial-reminder/u1/2026-12-31/3" };
+
+  it("uses the given key and accepts that another run already sent it", async () => {
+    send.mockResolvedValue(fail(409, "invalid_idempotent_request"));
+    await run(sendTrialEndingEmail(trial));
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0][1].idempotencyKey).toBe(trial.idempotencyKey);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("tells a refusal from an unknown outcome", async () => {
+    send.mockResolvedValue(fail(429, "daily_quota_exceeded"));
+    await expect(run(sendTrialEndingEmail(trial))).rejects.toBeInstanceOf(EmailRejectedError);
+    for (const unknown of [fail(null, "application_error"), fail(500, "internal_server_error"), fail(409, "concurrent_idempotent_requests")]) {
+      send.mockResolvedValue(unknown);
+      await expect(run(sendTrialEndingEmail(trial))).rejects.not.toBeInstanceOf(EmailRejectedError);
+    }
+  });
+
+  it("only says tomorrow when that is true", async () => {
+    await run(sendTrialEndingEmail({ ...trial, daysLeft: 0 }));
+    expect(send.mock.calls[0][0].subject).toBe("Your Statsy Pro trial ends in less than a day");
+    await run(sendTrialEndingEmail({ ...trial, daysLeft: 1 }));
+    expect(html()).toContain("Your trial ends tomorrow");
+  });
+
+  it("lists every certificate and escapes names", async () => {
+    const warning = { host: "acme.com", services: ["<b>API</b>"], daysLeft: 1, expiresAt: new Date("2027-01-02T00:00:00Z") };
+    await run(sendCertificateEmail({ to: "owner@example.com", warnings: [warning] }));
+    expect(send.mock.calls[0][0].subject).toBe("The SSL certificate for acme.com expires in 1 day");
+    expect(html()).toContain("&lt;b&gt;API&lt;/b&gt;");
+    expect(html()).toContain("Jan 2, 2027");
+    await run(sendCertificateEmail({ to: "owner@example.com", warnings: [{ ...warning, daysLeft: 0 }] }));
+    expect(send.mock.calls[1][0].subject).toContain("has expired");
+    await run(sendCertificateEmail({ to: "owner@example.com", warnings: [warning, { ...warning, host: "b.com" }] }));
+    expect(send.mock.calls[2][0].subject).toBe("2 SSL certificates need renewing");
   });
 });

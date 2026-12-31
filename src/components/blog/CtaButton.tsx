@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export default function CtaButton({
   href = "https://statsy.page/signup",
   children = "Get started free",
@@ -9,7 +7,7 @@ export default function CtaButton({
 }) {
   return (
     <div className="my-8 flex justify-center">
-      <Link
+      <a
         href={href}
         className="inline-flex items-center gap-2 px-6 py-3 rounded-[4px] font-semibold text-[15px] no-underline transition-colors"
         style={{
@@ -21,7 +19,7 @@ export default function CtaButton({
         }}
       >
         {children}
-      </Link>
+      </a>
     </div>
   );
 }

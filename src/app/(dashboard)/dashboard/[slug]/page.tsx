@@ -65,7 +65,7 @@ export default async function StatusPageManagePage({ params, searchParams }: Pag
     ]);
 
     const [uptime, webhookKind, outages] = await Promise.all([
-        getUptime((services ?? []).map((s) => s.id), daysToShow),
+        getUptime((services ?? []).map((s) => s.id), daysToShow, true),
         getWebhookKind(page.id),
         getRecentOutages(page.id, daysToShow),
     ]);

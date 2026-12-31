@@ -26,6 +26,7 @@ import StatusSummary from "@/components/dashboard/StatusSummary";
 import { formatMs, timeAgo } from "@/lib/time";
 import SetupChecklist from "@/components/onboarding/SetupChecklist";
 import UptimeStrip from "@/components/UptimeStrip";
+import ResponseTimes from "@/components/dashboard/ResponseTimes";
 import { useToast } from "@/lib/use-toast";
 import { chartDays, uptimeSpan, type ServiceUptime, type UptimeMap } from "@/lib/uptime";
 import MaintenanceCard, { type Maintenance } from "@/components/maintenance/MaintenanceCard";
@@ -569,6 +570,7 @@ function ServiceCard({
                         <strong style={{ color: "#1a1714" }}>{uptime.uptimePct}%</strong> {uptimeSpan(uptime)}
                         {uptime.avgResponseMs !== null && <>, {formatMs(uptime.avgResponseMs)} average response</>}
                     </p>
+                    <ResponseTimes days={uptime.responseDays} serviceName={service.name} />
                 </div>
             )}
         </div>

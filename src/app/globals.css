@@ -318,6 +318,8 @@
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-primary { background: #1a1714; color: #f5f2eb; }
   .btn-primary:hover:not(:disabled) { background: #b83a06; border-color: #b83a06; }
+  .btn-orange { background: #e8500a; color: #1a1714; }
+  .btn-orange:hover:not(:disabled) { background: #1a1714; color: #f5f2eb; }
   .btn-secondary { background: white; color: #1a1714; }
   .btn-secondary:hover:not(:disabled) { background: #ede9e0; }
   @media (pointer: coarse) {

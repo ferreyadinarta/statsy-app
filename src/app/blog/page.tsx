@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getAllPosts } from "@/lib/blog";
+import SiteFooter from "@/components/site/SiteFooter";
+import SiteHeader from "@/components/site/SiteHeader";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -33,57 +35,7 @@ export default async function BlogIndex() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <div className="min-h-screen" style={{ background: "#f5f2eb" }}>
-        <header
-          className="sticky top-0 z-50 flex items-center justify-between px-6 sm:px-12 py-5"
-          style={{
-            background: "rgba(245,242,235,0.95)",
-            backdropFilter: "blur(10px)",
-            borderBottom: "1.5px solid #e4dfd4",
-          }}
-        >
-          <Link href="/" className="flex items-center gap-2 no-underline">
-            <span
-              className="w-[7px] h-[7px] rounded-full flex-shrink-0"
-              style={{
-                background: "#e8500a",
-                animation: "blink 2.4s ease-in-out infinite",
-              }}
-            />
-            <span
-              className="text-lg font-black"
-              style={{
-                color: "#1a1714",
-                fontFamily: "var(--font-head)",
-                letterSpacing: "-0.03em",
-              }}
-            >
-              Statsy
-            </span>
-          </Link>
-          <nav className="flex items-center gap-6 text-sm">
-            <Link
-              href="/#pricing"
-              className="no-underline"
-              style={{ color: "#3d3830" }}
-            >
-              Pricing
-            </Link>
-            <Link
-              href="/login"
-              className="no-underline"
-              style={{ color: "#3d3830" }}
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className="px-3 py-1.5 rounded-[4px] no-underline text-xs font-semibold"
-              style={{ background: "#1a1714", color: "#f5f2eb" }}
-            >
-              Get Started Free
-            </Link>
-          </nav>
-        </header>
+        <SiteHeader />
 
         <main className="max-w-3xl mx-auto px-5 sm:px-12 pt-10 sm:pt-16 pb-16 sm:pb-24">
           <h1
@@ -179,6 +131,7 @@ export default async function BlogIndex() {
             </ul>
           )}
         </main>
+        <SiteFooter />
       </div>
     </>
   );

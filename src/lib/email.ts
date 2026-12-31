@@ -23,6 +23,8 @@ function getResend() {
 
 const MAX_ATTEMPTS = 4;
 const BATCH_SIZE = 100;
+// Resend's answer when a key was already used for a slightly different email.
+const ALREADY_SENT = "invalid_idempotent_request";
 // Resend allows 2 requests a second by default.
 const REQUEST_SPACING_MS = 550;
 const POWERED_BY_URL = "https://statsy.page?utm_source=email&amp;utm_medium=powered_by";
@@ -48,12 +50,12 @@ function canRetry(error: ErrorResponse): boolean {
 async function requestWithRetry<T>(
     label: string,
     request: (idempotencyKey: string) => Promise<ResendResponse<T>>,
+    key: string = crypto.randomUUID(),
 ): Promise<ResendResponse<T>> {
-    const key = crypto.randomUUID();
     for (let attempt = 1; ; attempt++) {
         await waitForSlot();
         const result = await request(key);
-        if (!result.error) return result;
+        if (!result.error || result.error.name === ALREADY_SENT) return result;
         if (attempt < MAX_ATTEMPTS && canRetry(result.error)) {
             const retryAfterMs = Number(result.headers?.["retry-after"]) * 1000 || 0;
             await sleep(Math.min(Math.max(retryAfterMs, 500 * 2 ** (attempt - 1)), 5_000));
@@ -65,14 +67,21 @@ async function requestWithRetry<T>(
     }
 }
 
-function trySendEmail(label: string, email: CreateEmailOptions) {
-    return requestWithRetry(label, (idempotencyKey) => getResend().emails.send(email, { idempotencyKey }));
+function trySendEmail(label: string, email: CreateEmailOptions, key?: string) {
+    return requestWithRetry(label, (idempotencyKey) => getResend().emails.send(email, { idempotencyKey }), key);
 }
 
-async function sendEmail(label: string, email: CreateEmailOptions) {
-    const result = await trySendEmail(label, email);
-    if (result.error) throw new Error(`Email failed (${label}): ${result.error.name}`);
-    return result;
+// Resend refused the email, so it was certainly not delivered.
+export class EmailRejectedError extends Error {}
+
+// With a fixed key, Resend delivers the email at most once in 24 hours.
+async function sendEmail(label: string, email: CreateEmailOptions, key?: string) {
+    const result = await trySendEmail(label, email, key);
+    if (!result.error || result.error.name === ALREADY_SENT) return result;
+    const { statusCode, name } = result.error;
+    const message = `Email failed (${label}): ${name}`;
+    const refused = statusCode !== null && statusCode < 500 && name !== "concurrent_idempotent_requests";
+    throw refused ? new EmailRejectedError(message) : new Error(message);
 }
 
 export type SendCount = { sent: number; failed: number };
@@ -769,11 +778,10 @@ export async function sendTrialStartedEmail({ to, interval }: { to: string; inte
     });
 }
 
-export async function sendTrialEndingEmail({ to, daysLeft, interval }: { to: string; daysLeft: number; interval?: BillingInterval }) {
+export async function sendTrialEndingEmail({ to, daysLeft, interval, idempotencyKey }: { to: string; daysLeft: number; interval?: BillingInterval; idempotencyKey?: string }) {
     const urgentColor = daysLeft <= 1 ? "#d32f2f" : "#b83a06";
-    const subject = daysLeft <= 1
-        ? "Your Statsy Pro trial ends tomorrow"
-        : `Your Statsy Pro trial ends in ${daysLeft} days`;
+    const ends = daysLeft < 1 ? "ends in less than a day" : daysLeft === 1 ? "ends tomorrow" : `ends in ${daysLeft} days`;
+    const subject = `Your Statsy Pro trial ${ends}`;
     return sendEmail("trial ending", {
         from: "Statsy <noreply@statsy.page>",
         to,
@@ -793,7 +801,7 @@ export async function sendTrialEndingEmail({ to, daysLeft, interval }: { to: str
       <tr><td style="padding:32px 32px 28px;">
         <p style="margin:0 0 6px;font-size:0.75rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${urgentColor};">Trial ending soon</p>
         <h1 style="margin:0 0 16px;font-size:1.5rem;color:#1a1714;font-weight:900;letter-spacing:-0.04em;line-height:1.2;">
-          ${daysLeft <= 1 ? "Your trial ends tomorrow" : `${daysLeft} days left in your trial`}
+          ${daysLeft <= 1 ? `Your trial ${ends}` : `${daysLeft} days left in your trial`}
         </h1>
         <p style="margin:0 0 24px;font-size:0.9rem;color:#3d3530;line-height:1.7;">
           When your trial ends, you'll be charged ${interval ? `<strong>${PRICE[interval]}</strong>` : "for the plan you chose at checkout"}. There's nothing to do if you want to continue. Cancel before then and you won't be charged.
@@ -816,10 +824,10 @@ export async function sendTrialEndingEmail({ to, daysLeft, interval }: { to: str
   </td></tr>
 </table>
 </body></html>`,
-    });
+    }, idempotencyKey);
 }
 
-type DigestPage = {
+export type DigestPage = {
     name: string;
     slug: string;
     services: {
@@ -921,7 +929,7 @@ export async function sendActivationEmail({
     });
 }
 
-export async function sendWeeklyDigestEmail({ to, pages, unsubscribeUrl }: { to: string; pages: DigestPage[]; unsubscribeUrl: string }) {
+export async function sendWeeklyDigestEmail({ to, pages, unsubscribeUrl, idempotencyKey }: { to: string; pages: DigestPage[]; unsubscribeUrl: string; idempotencyKey?: string }) {
     const services = pages.flatMap((p) => p.services);
     const notOperational = services.filter((s) => s.status !== "operational");
     const totalIncidents = pages.reduce((n, p) => n + p.incidentCount, 0);
@@ -1006,7 +1014,68 @@ export async function sendWeeklyDigestEmail({ to, pages, unsubscribeUrl }: { to:
   </td></tr>
 </table>
 </body></html>`,
-    });
+    }, idempotencyKey);
+}
+
+export type CertificateWarning = {
+    host: string;
+    services: string[];
+    daysLeft: number;
+    expiresAt: Date;
+};
+
+export function certificateHeadline(warnings: CertificateWarning[]): string {
+    if (warnings.length > 1) return `${warnings.length} SSL certificates need renewing`;
+    const { host, daysLeft } = warnings[0];
+    return daysLeft <= 0
+        ? `The SSL certificate for ${host} has expired`
+        : `The SSL certificate for ${host} expires in ${count(daysLeft, "day")}`;
+}
+
+export const formatExpiry = (date: Date) =>
+    date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+// An alert about the owner's service, so the weekly report opt-out doesn't apply.
+export async function sendCertificateEmail({ to, warnings, idempotencyKey }: { to: string; warnings: CertificateWarning[]; idempotencyKey?: string }) {
+    const headline = certificateHeadline(warnings);
+    const rowsHtml = warnings.map((w) =>
+        `<tr><td style="padding:10px 0;border-top:1px solid #e4dfd4;font-size:0.875rem;color:#1a1714;font-weight:600;word-break:break-word;">${escapeHtml(w.host)}<br/><span style="font-size:0.8rem;font-weight:400;color:#665d50;">${escapeHtml(w.services.join(", "))}</span></td>
+             <td style="padding:10px 0 10px 12px;border-top:1px solid #e4dfd4;font-size:0.875rem;text-align:right;font-weight:600;white-space:nowrap;color:${w.daysLeft <= 1 ? "#d32f2f" : "#b83a06"};">${w.daysLeft <= 0 ? "Expired" : `${count(w.daysLeft, "day")} left`}<br/><span style="font-size:0.8rem;font-weight:400;color:#665d50;">${formatExpiry(w.expiresAt)}</span></td></tr>`,
+    ).join("");
+
+    return sendEmail("certificate warning", {
+        from: "Statsy <noreply@statsy.page>",
+        to,
+        subject: headline,
+        html: `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
+<body style="margin:0;padding:0;background:#f5f2eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f2eb;padding:40px 20px;">
+  <tr><td align="center">
+    <table width="520" cellpadding="0" cellspacing="0" style="background:white;border:1.5px solid #1a1714;border-radius:4px;overflow:hidden;max-width:520px;">
+      <tr><td style="background:#1a1714;padding:20px 32px;">
+        <a href="https://statsy.page" style="text-decoration:none;">
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e8500a;vertical-align:middle;margin-right:7px;"></span>
+          <span style="color:#f5f2eb;font-size:1rem;font-weight:900;letter-spacing:-0.04em;vertical-align:middle;">Statsy</span>
+        </a>
+      </td></tr>
+      <tr><td style="padding:32px 32px 28px;">
+        <h1 style="margin:0 0 12px;font-size:1.4rem;color:#1a1714;font-weight:900;letter-spacing:-0.04em;line-height:1.2;word-break:break-word;">${escapeHtml(headline)}</h1>
+        <p style="margin:0 0 20px;font-size:0.9rem;color:#3d3530;line-height:1.7;">Browsers show a security warning once a certificate expires, and Statsy's checks can start to fail. Renew it with your host or certificate provider. If it normally renews by itself, check that the renewal is working.</p>
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">${rowsHtml}</table>
+        <a href="https://statsy.page/dashboard" style="display:inline-block;background:#1a1714;color:#f5f2eb;padding:12px 24px;border-radius:4px;font-size:0.875rem;text-decoration:none;font-weight:600;">View dashboard →</a>
+        <p style="margin:24px 0 0;font-size:0.8rem;color:#665d50;line-height:1.6;">Your subscribers didn't get this email.</p>
+      </td></tr>
+      <tr><td style="border-top:1px solid #e8e2d9;padding:14px 32px;">
+        <p style="margin:0;font-size:0.75rem;color:#665d50;">
+          <a href="https://statsy.page" style="color:#b83a06;text-decoration:none;font-weight:600;">Statsy</a> · Status pages for everyone
+        </p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`,
+    }, idempotencyKey);
 }
 
 export async function sendRefundAccessRevokedEmail({ to }: { to: string }) {

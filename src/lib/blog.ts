@@ -9,6 +9,8 @@ export type BlogPostFrontmatter = {
   description: string;
   quickAnswer: string;
   date: string;
+  // Set when a post gets a real content update.
+  updated?: string;
   author?: string;
   tags?: string[];
 };

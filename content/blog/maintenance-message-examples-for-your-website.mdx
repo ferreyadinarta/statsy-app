@@ -1,8 +1,9 @@
 ---
-title: "Maintenance Message Examples: 8 Copy-Paste Templates for Your Site or App"
-description: "Copy-paste maintenance messages for a maintenance page, in-app banner, status page and email, plus what to put in each and the wording to avoid."
+title: "Maintenance Message Examples: 16 You Can Copy and Paste"
+description: "Planned maintenance, site maintenance, site down and server messages to copy, plus full templates for a maintenance page, banner, email and status page."
 quickAnswer: "A good maintenance message says what is affected, the exact time window in UTC, what users will notice, and whether they need to do anything. Keep it to two or three plain sentences, use the word 'temporarily', and put the same facts on your maintenance page, status page and email."
 date: "2026-11-19"
+updated: "2026-12-31"
 author: "Statsy"
 tags: ["status-page", "scheduled-maintenance", "templates"]
 ---
@@ -11,13 +12,55 @@ tags: ["status-page", "scheduled-maintenance", "templates"]
 A good maintenance message says what is affected, the exact time window in UTC, what users will notice, and whether they need to do anything. Keep it to two or three plain sentences, use the word "temporarily", and put the same facts on your maintenance page, status page and email.
 </QuickAnswer>
 
-When you take a site down for maintenance, the message you show is usually written in a hurry and says something like "We'll be back soon!" That tells a user nothing: soon like five minutes, or soon like tomorrow? Is my data safe? Should I retry?
+Here are eight short messages, grouped by situation. Copy one, change the time, and you're done. Longer templates for a maintenance page, an in-app banner, an email and a status page follow below.
 
-This post gives you templates you can paste and edit. They are grouped by where the message appears, because a banner, a maintenance page and an email each need a different length. If you want the planning side (how far ahead to notify and which channels to use), see our guide to [announcing scheduled maintenance to users](/blog/how-to-announce-scheduled-maintenance-to-users).
+To have your own times and details filled in, use the free [maintenance message generator](/tools/maintenance-message-generator).
+
+## Planned maintenance message
+
+Use this before the work starts.
+
+> Planned maintenance on 24 Nov, 02:00 to 03:00 UTC. The site will be temporarily unavailable. Nothing is needed from you.
+
+If only part of the product is affected, say which part keeps working:
+
+> We're upgrading our billing system on 24 Nov, 02:00 to 02:30 UTC. You won't be able to change your plan during that time. Everything else will work as usual.
+
+## Site maintenance message
+
+Use this while the work is happening and the site is closed.
+
+> We're doing maintenance right now. The site is temporarily unavailable and should be back by 03:00 UTC.
+
+For signed-in users who may worry about their work:
+
+> This page is under maintenance. Your account and data are not affected. Please try again after 03:00 UTC.
+
+When the work is taking longer than you said:
+
+> Maintenance is taking longer than planned. We now expect to be back by 04:00 UTC. Your data is safe, and we'll post the next update at [status link] by 03:30 UTC.
+
+## Site down message
+
+Use this when nobody planned it. Don't call it maintenance: people notice, and they trust the next message less.
+
+> Our site is down and we're working on it. Next update at 14:30 UTC at [status link].
+
+Once you know the cause:
+
+> Our site is down because of a problem at our hosting provider. We're in contact with them and will post an update at [status link] by 15:00 UTC.
+
+For more of these by scenario, see [status page outage message examples](/blog/status-page-outage-message-examples).
+
+## Server maintenance message
+
+Use this for developers and anyone calling your API.
+
+> The API and dashboard are unavailable from 02:00 to 03:00 UTC for a server upgrade. Requests during this time return a 503. Retry after 03:00 UTC.
 
 ## The four facts every message needs
 
-Every template below is built from the same four pieces:
+"We'll be back soon!" tells a visitor nothing. Soon could mean five minutes or tomorrow. Every message on this page is built from the same four pieces:
 
 1. **What is affected.** "The dashboard", "API requests", "the whole site".
 2. **When.** A start and end time as a range, in UTC. "2:00 to 3:00 UTC" beats "tonight".
@@ -28,7 +71,7 @@ Add the word **temporarily** when the site is fully down. Without it, a visitor 
 
 ## Templates for a maintenance page
 
-This is what visitors see when they load your site during downtime. Short, no jokes in the headline, and a clear end time.
+This is what visitors see when they load your site during downtime. Short, no jokes in the headline, and a clear end time. If you need the page as well as the words, the [maintenance page generator](/tools/maintenance-page-generator) gives you one HTML file.
 
 **Template 1: planned, with a known end time**
 
@@ -46,6 +89,8 @@ This is what visitors see when they load your site during downtime. Short, no jo
 > We found a problem that needs immediate work, so the site is temporarily unavailable. We'll post updates at [status link] every 30 minutes until it's back.
 
 The last template is a hybrid: it's closer to an incident than to planned maintenance. If you are unsure which one you have, our post on [what to write in an incident update](/blog/what-to-write-in-a-status-page-incident-update) covers the timeline format.
+
+If your maintenance page returns a normal 200 status, search engines may index it. The technical fix is in [how to build a maintenance page with a 503 status and Retry-After](/blog/how-to-build-a-maintenance-page-503).
 
 ## Templates for an in-app banner
 
@@ -99,32 +144,6 @@ Keep the title short and about the user's world ("Database upgrade", not "pg_upg
 
 If you are not sure where to host that page so it survives your own downtime, see [where to host your status page](/blog/where-to-host-your-status-page).
 
-## Short maintenance messages for a website
-
-Sometimes you only have room for a line: a site header, a login screen, a notice on a landing page. Pick the one that matches your situation and fill in the time.
-
-**Planned maintenance message (advance notice):**
-
-> Planned maintenance on 24 Nov, 02:00 to 03:00 UTC. The site will be temporarily unavailable. Nothing is needed from you.
-
-**Site maintenance message (in progress):**
-
-> We're doing maintenance right now. The site is temporarily unavailable and should be back by 03:00 UTC.
-
-**Site down message (not planned):**
-
-> Our site is down and we're working on it. Next update at 14:30 UTC at [status link].
-
-**Under maintenance, with a reassurance:**
-
-> This page is under maintenance. Your account and data are not affected. Please try again after 03:00 UTC.
-
-**Server maintenance notice (for technical users):**
-
-> API and dashboard are unavailable from 02:00 to 03:00 UTC for a server upgrade. Requests during this time will return a 503; retry after 03:00 UTC.
-
-If your maintenance page returns a normal 200 status, search engines may index it. The technical fix is in [how to build a maintenance page with a 503 status and Retry-After](/blog/how-to-build-a-maintenance-page-503).
-
 ## Wording to avoid
 
 - **"We apologize for any inconvenience."** Planned maintenance is routine work. Apologising makes it sound like a mistake. For unplanned issues, a single plain apology after the fix is enough.
@@ -153,7 +172,7 @@ Whatever channel you use, the facts should match. If the banner says 02:00 to 03
 
 If all four are yes, send it.
 
-Planned work is only half of it. For unplanned problems, see [status page outage message examples](/blog/status-page-outage-message-examples) for ready-to-edit wording by scenario.
+For the planning side, such as how far ahead to notify and which channels to use, see [how to announce scheduled maintenance to users](/blog/how-to-announce-scheduled-maintenance-to-users).
 
 ## Where Statsy fits
 

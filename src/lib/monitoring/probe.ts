@@ -19,6 +19,10 @@ const PRIVATE_IPV4 = [
   /^169\.254\./,
   /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
   /^0\./,
+  /^198\.1[89]\./,
+  /^192\.0\.0\./,
+  // Multicast, reserved and broadcast.
+  /^(22[4-9]|2[3-5]\d)\./,
 ];
 
 export function isPrivateIp(ip: string): boolean {
@@ -38,7 +42,7 @@ export function isPrivateIp(ip: string): boolean {
     const [high, low] = embedded.slice(1).map((part) => parseInt(part, 16));
     return isPrivateIp([high >> 8, high & 255, low >> 8, low & 255].join("."));
   }
-  return /^f[cd][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
+  return /^f[cdf][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
 }
 
 function ipLiteral(hostname: string): string | null {
@@ -49,6 +53,20 @@ function ipLiteral(hostname: string): string | null {
 
 type UrlCheck = "safe" | "blocked" | "unresolvable";
 
+export async function resolvePublicHost(
+  hostname: string,
+  lookupHost: LookupHost,
+): Promise<{ check: UrlCheck; addresses: string[] }> {
+  const literal = ipLiteral(hostname);
+  // The request may use any record, so one private address blocks the host.
+  const lookups = literal
+    ? []
+    : await Promise.allSettled([lookupHost(hostname, 4), lookupHost(hostname, 6)]);
+  const addresses = literal ? [literal] : lookups.flatMap((l) => (l.status === "fulfilled" ? l.value : []));
+  if (addresses.length === 0) return { check: "unresolvable", addresses };
+  return addresses.some(isPrivateIp) ? { check: "blocked", addresses: [] } : { check: "safe", addresses };
+}
+
 async function checkUrl(urlStr: string, lookupHost: LookupHost): Promise<UrlCheck> {
   let url: URL;
   try {
@@ -57,13 +75,7 @@ async function checkUrl(urlStr: string, lookupHost: LookupHost): Promise<UrlChec
     return "unresolvable";
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return "blocked";
-  const literal = ipLiteral(url.hostname);
-  if (literal) return isPrivateIp(literal) ? "blocked" : "safe";
-  // The request may use any record, so one private address blocks the host.
-  const lookups = await Promise.allSettled([lookupHost(url.hostname, 4), lookupHost(url.hostname, 6)]);
-  const addresses = lookups.flatMap((l) => (l.status === "fulfilled" ? l.value : []));
-  if (addresses.length === 0) return "unresolvable";
-  return addresses.some(isPrivateIp) ? "blocked" : "safe";
+  return (await resolvePublicHost(url.hostname, lookupHost)).check;
 }
 
 export async function probeUrl(

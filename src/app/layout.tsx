@@ -13,7 +13,7 @@ export const metadata: Metadata = {
         icon: "/statsy-logo.png",
     },
     openGraph: {
-        images: ["/og-image.png"],
+        images: ["/statsy-og-image.png"],
     },
 };
 
