@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserPlan, PLAN_LIMITS } from "@/lib/plan";
 import { getUserFromRequest } from "@/lib/auth";
+import { runFirstCheck } from "@/lib/monitoring/first-check";
 
 export async function POST(req: NextRequest) {
   let body: { name?: string; status?: string; status_page_id?: string; monitor_url?: string | null; check_interval_minutes?: number | null; degraded_threshold_ms?: number | null };
@@ -89,5 +90,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ success: true, service });
+  if (!monitor_url) return NextResponse.json({ success: true, service, check: null });
+
+  const { check, fields } = await runFirstCheck(supabase, service.id, monitor_url);
+  return NextResponse.json({ success: true, service: { ...service, ...fields }, check });
 }

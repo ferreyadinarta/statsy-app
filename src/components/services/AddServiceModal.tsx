@@ -4,6 +4,7 @@ import { JSX, useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { X, CheckCircle, AlertCircle, XCircle, ChevronDown } from "lucide-react";
 import { useToast } from "@/lib/use-toast";
+import { normalizeUrl } from "@/lib/slug";
 
 function CustomSelect({ value, onChange, options }: {
   value: number;
@@ -148,8 +149,8 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
     } else if (name.trim().length < 2) {
       errors.name = "Service name must be at least 2 characters.";
     }
-    if (monitorUrl.trim() && !/^https?:\/\//i.test(monitorUrl.trim())) {
-      errors.monitor_url = "URL must start with http:// or https://";
+    if (monitorUrl.trim() && !normalizeUrl(monitorUrl)) {
+      errors.monitor_url = "Enter a web address, like yourapp.com";
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -166,9 +167,9 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: name.trim(),
-        status,
+        status: monitorUrl.trim() ? "operational" : status,
         status_page_id: pageId,
-        monitor_url: monitorUrl.trim() || null,
+        monitor_url: normalizeUrl(monitorUrl),
         check_interval_minutes: plan === "pro" && monitorUrl.trim() ? checkInterval : null,
         degraded_threshold_ms: monitorUrl.trim() ? degradedThreshold : null,
       }),
@@ -181,9 +182,10 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
       return;
     }
 
-    const { service } = await res.json();
+    const { service, check } = await res.json();
     onSuccess(service);
-    success("Service Added Successfully!");
+    if (check && !check.ok) showError(check.message);
+    else success(check ? `${name.trim()} added. ${check.message}` : `${name.trim()} added.`);
     setLoading(false);
     onClose();
     router.refresh();
@@ -300,11 +302,12 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
             >
               Monitor URL
               <span className="text-[10px] font-medium normal-case tracking-normal px-1.5 py-0.5 rounded-[3px]" style={{ background: "#f5f2eb", color: "#8a8070", border: "1px solid #e4dfd4" }}>
-                optional
+                recommended
               </span>
             </label>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               value={monitorUrl}
               onChange={(e) => {
                 setMonitorUrl(e.target.value);
@@ -320,7 +323,7 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
             {fieldErrors.monitor_url ? (
               <span className="text-xs" style={{ color: "#d32f2f" }}>{fieldErrors.monitor_url}</span>
             ) : (
-              <span className="text-xs" style={{ color: "#8a8070" }}>Statsy will ping this URL to auto-update status</span>
+              <span className="text-xs" style={{ color: "#8a8070" }}>Statsy checks this address, updates the status, and emails you if it goes down</span>
             )}
           </div>
 
@@ -358,8 +361,8 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
             </div>
           )}
 
-          {/* Status */}
-          <div className="flex flex-col gap-2">
+          {/* Status: monitoring sets it when there is a URL */}
+          {!monitorUrl.trim() && <div className="flex flex-col gap-2">
             <label
               className="text-xs font-semibold uppercase tracking-[0.08em]"
               style={{ color: "#3d3830" }}
@@ -412,7 +415,7 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
                 </label>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">
@@ -456,7 +459,7 @@ export default function AddServiceModal({ pageId, plan, onClose, onSuccess }: Pr
                 }
               }}
             >
-              {loading ? "Adding..." : "Add service"}
+              {loading ? (monitorUrl.trim() ? "Checking…" : "Adding…") : "Add service"}
             </button>
           </div>
         </form>

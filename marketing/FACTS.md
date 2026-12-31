@@ -30,11 +30,14 @@ Plan limits live in `src/lib/plan-shared.ts`; pricing copy lives in `public/land
 - Incidents with timeline updates: investigating / identified / monitoring / resolved
 - Scheduled maintenance windows
 - Email alerts to the owner and subscribers, only on status change
+- Discord or Slack webhook alerts for the page owner
+- Daily uptime history and % per monitored service (7 days Free, 90 days Pro), recorded from when v2 went live
+- One-step setup: paste a URL to get a page with monitoring on
 - Live-updating public page
 - Embeddable badge (iframe) + public JSON badge API — Pro only
 
 ## Never claim
 - Custom domain or badge on the Free plan
-- SMS, Slack, webhook, or on-call alerts (not built)
+- SMS, on-call, or generic webhook alerts (not built; only Discord and Slack webhooks exist)
 - Customer counts, uptime SLAs, or testimonials that aren't in this file
 - Anything about a competitor without a source URL checked in the same run

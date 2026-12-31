@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { escapeHtml } from "@/lib/html";
 
 let resend: Resend | null = null;
 
@@ -16,6 +17,12 @@ function getResend() {
     }
     resend = new Resend(key);
     return resend;
+}
+
+// Quoted so names with commas, dashes or an @ still make a valid From header.
+function statusSender(pageName: string): string {
+    const name = pageName.replace(/["\\<>\r\n]/g, "").trim();
+    return `"${name} Status" <notifications@statsy.page>`;
 }
 
 export async function sendSignupConfirmationEmail({
@@ -193,15 +200,15 @@ export async function sendIncidentNotification({
             const pageUrl = `https://${pageSlug}.statsy.page`;
 
             return getResend().emails.send({
-                from: `${pageName} Status <notifications@statsy.page>`,
+                from: statusSender(pageName),
                 to: email,
                 subject: `[${incidentStatus.toUpperCase()}] ${incidentTitle}`,
                 html: buildEmailHtml({
-                    pageName,
+                    pageName: escapeHtml(pageName),
                     pageUrl,
-                    incidentTitle,
-                    incidentStatus,
-                    incidentMessage,
+                    incidentTitle: escapeHtml(incidentTitle),
+                    incidentStatus: escapeHtml(incidentStatus),
+                    incidentMessage: escapeHtml(incidentMessage),
                     unsubscribeUrl,
                     isPro,
                 }),
@@ -350,13 +357,15 @@ const STATUS_STYLES: Record<
 };
 
 function buildMonitoringAlertHtml({
-    pageName,
+    pageName: rawPageName,
     pageUrl,
-    serviceName,
+    serviceName: rawServiceName,
     newStatus,
     unsubscribeUrl,
     isPro,
     isOwner,
+    reason,
+    dashboardUrl,
 }: {
     pageName: string;
     pageUrl: string;
@@ -365,14 +374,20 @@ function buildMonitoringAlertHtml({
     unsubscribeUrl?: string;
     isPro: boolean;
     isOwner: boolean;
+    reason?: string | null;
+    dashboardUrl?: string;
 }): string {
+    const pageName = escapeHtml(rawPageName);
+    const serviceName = escapeHtml(rawServiceName);
     const sc = STATUS_STYLES[newStatus];
     const isDown = newStatus === "outage" || newStatus === "degraded";
     const headline = isDown
         ? `${serviceName} is ${sc.label.toLowerCase()}`
         : `${serviceName} has recovered`;
     const body = isDown
-        ? `Statsy detected that <strong>${serviceName}</strong> on your <strong>${pageName}</strong> status page is reporting <strong>${sc.label}</strong>. Check your service and update your status page accordingly.`
+        ? isOwner
+            ? `<strong>${serviceName}</strong> on <strong>${pageName}</strong> is reporting <strong>${sc.label}</strong>${reason ? `: ${escapeHtml(reason)}` : ""}. Your status page already shows it. Post an incident to tell your users what's going on.`
+            : `<strong>${serviceName}</strong> on <strong>${pageName}</strong> is reporting <strong>${sc.label}</strong>. We'll email you when it recovers.`
         : `<strong>${serviceName}</strong> on <strong>${pageName}</strong> is back to <strong>Operational</strong>.`;
 
     return `<!DOCTYPE html>
@@ -407,6 +422,10 @@ function buildMonitoringAlertHtml({
               <p style="margin:0 0 28px;font-size:0.9rem;color:#3d3530;line-height:1.7;">
                 ${body}
               </p>
+              ${dashboardUrl && isDown ? `<a href="${dashboardUrl}"
+                style="display:inline-block;background:#e8500a;color:white;padding:11px 22px;border-radius:4px;font-size:0.85rem;text-decoration:none;font-weight:600;letter-spacing:-0.01em;margin:0 8px 8px 0;">
+                Post an incident →
+              </a>` : ""}
               <a href="${pageUrl}"
                 style="display:inline-block;background:#1a1714;color:#f5f2eb;padding:11px 22px;border-radius:4px;font-size:0.85rem;text-decoration:none;font-weight:600;letter-spacing:-0.01em;">
                 View Status Page →
@@ -439,12 +458,14 @@ export async function sendOwnerStatusAlert({
     newStatus,
     pageSlug,
     pageName,
+    reason,
 }: {
     to: string;
     serviceName: string;
     newStatus: "operational" | "degraded" | "outage";
     pageSlug: string;
     pageName: string;
+    reason?: string | null;
 }) {
     const pageUrl = `https://${pageSlug}.statsy.page`;
     const sc = STATUS_STYLES[newStatus];
@@ -464,6 +485,8 @@ export async function sendOwnerStatusAlert({
             newStatus,
             isPro: true,
             isOwner: true,
+            reason,
+            dashboardUrl: `https://statsy.page/dashboard/${pageSlug}?incident=${encodeURIComponent(serviceName)}`,
         }),
     });
 }
@@ -494,7 +517,7 @@ export async function sendSubscriberStatusChangeAlert({
         subscribers.map(({ email, token }) => {
             const unsubscribeUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/unsubscribe?token=${token}`;
             return getResend().emails.send({
-                from: `${pageName} Status <notifications@statsy.page>`,
+                from: statusSender(pageName),
                 to: email,
                 subject,
                 html: buildMonitoringAlertHtml({
@@ -603,14 +626,14 @@ async function sendMaintenanceEmail(
             const unsubscribeUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/unsubscribe?token=${token}`;
             const pageUrl = `https://${pageSlug}.statsy.page`;
             return getResend().emails.send({
-                from: `${pageName} Status <notifications@statsy.page>`,
+                from: statusSender(pageName),
                 to: email,
                 subject,
                 html: buildMaintenanceHtml({
-                    pageName,
+                    pageName: escapeHtml(pageName),
                     pageUrl,
-                    title,
-                    message,
+                    title: escapeHtml(title),
+                    message: escapeHtml(message),
                     whenLabel,
                     heading,
                     unsubscribeUrl,
@@ -726,19 +749,100 @@ export async function sendTrialEndingEmail({ to, daysLeft }: { to: string; daysL
 type DigestPage = {
     name: string;
     slug: string;
-    services: { name: string; status: "operational" | "degraded" | "outage" }[];
+    services: {
+        name: string;
+        status: "operational" | "degraded" | "outage";
+        uptimePct: number | null;
+        avgResponseMs: number | null;
+    }[];
     incidentCount: number;
 };
 
-export async function sendWeeklyDigestEmail({ to, pages }: { to: string; pages: DigestPage[] }) {
-    const allOperational = pages.every((p) =>
-        p.services.every((s) => s.status === "operational") && p.incidentCount === 0,
-    );
-    const totalIncidents = pages.reduce((n, p) => n + p.incidentCount, 0);
+function unsubscribeHeaders(url: string) {
+    return {
+        "List-Unsubscribe": `<${url}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    };
+}
 
-    const subject = allOperational
-        ? "Your weekly Statsy report — all systems operational"
-        : `Your weekly Statsy report — ${totalIncidents} incident${totalIncidents === 1 ? "" : "s"} this week`;
+export type ActivationStage = "no_page" | "no_service" | "no_monitor";
+
+const ACTIVATION_COPY: Record<ActivationStage, { subject: string; body: string; cta: string }> = {
+    no_page: {
+        subject: "Your status page is one URL away",
+        body: "Your Statsy account is ready, but there's no status page yet. Paste your website's address and Statsy creates the page and starts checking your site every 5 minutes.",
+        cta: "Create my page",
+    },
+    no_service: {
+        subject: "Your status page is empty",
+        body: "Your page is live, but there's nothing on it yet. Add your website's address and visitors will see its real status. You'll get an email if it goes down.",
+        cta: "Add my website",
+    },
+    no_monitor: {
+        subject: "Your status page isn't checking anything yet",
+        body: "Your services only change when you update them by hand. Add a URL to one and Statsy checks it every 5 minutes, updates your page, and emails you if it goes down.",
+        cta: "Turn on monitoring",
+    },
+};
+
+export async function sendActivationEmail({
+    to,
+    stage,
+    pageSlug,
+    unsubscribeUrl,
+}: {
+    to: string;
+    stage: ActivationStage;
+    pageSlug: string | null;
+    unsubscribeUrl: string;
+}) {
+    const copy = ACTIVATION_COPY[stage];
+    const url = `https://statsy.page/dashboard${pageSlug ? `/${pageSlug}` : ""}`;
+    return getResend().emails.send({
+        from: "Statsy <noreply@statsy.page>",
+        to,
+        subject: copy.subject,
+        headers: unsubscribeHeaders(unsubscribeUrl),
+        html: `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
+<body style="margin:0;padding:0;background:#f5f2eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f2eb;padding:40px 20px;">
+  <tr><td align="center">
+    <table width="520" cellpadding="0" cellspacing="0" style="background:white;border:1.5px solid #1a1714;border-radius:4px;overflow:hidden;max-width:520px;">
+      <tr><td style="padding:32px 32px 28px;">
+        <h1 style="margin:0 0 12px;font-size:1.4rem;color:#1a1714;font-weight:900;letter-spacing:-0.04em;line-height:1.2;">${copy.subject}</h1>
+        <p style="margin:0 0 24px;font-size:0.9rem;color:#3d3530;line-height:1.7;">${copy.body}</p>
+        <a href="${url}" style="display:inline-block;background:#e8500a;color:white;padding:12px 24px;border-radius:4px;font-size:0.875rem;text-decoration:none;font-weight:600;">${copy.cta} →</a>
+      </td></tr>
+      <tr><td style="border-top:1px solid #e8e2d9;padding:14px 32px;">
+        <p style="margin:0;font-size:0.75rem;color:#8a8070;">
+          <a href="https://statsy.page" style="color:#e8500a;text-decoration:none;font-weight:600;">Statsy</a> · <a href="${unsubscribeUrl}" style="color:#8a8070;text-decoration:underline;">Stop these emails</a>
+        </p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`,
+    });
+}
+
+export async function sendWeeklyDigestEmail({ to, pages, unsubscribeUrl }: { to: string; pages: DigestPage[]; unsubscribeUrl: string }) {
+    const services = pages.flatMap((p) => p.services);
+    const notOperational = services.filter((s) => s.status !== "operational");
+    const totalIncidents = pages.reduce((n, p) => n + p.incidentCount, 0);
+    const measured = services.map((s) => s.uptimePct).filter((n): n is number => n !== null);
+    const lowestUptime = measured.length > 0 ? Math.min(...measured) : null;
+
+    const headline = notOperational.length === 1
+        ? `${notOperational[0].name} needs attention`
+        : notOperational.length > 1
+          ? `${notOperational.length} services need attention`
+          : totalIncidents > 0
+            ? `${totalIncidents} incident${totalIncidents === 1 ? "" : "s"} this week`
+            : lowestUptime !== null
+              ? `${lowestUptime}% uptime this week`
+              : "All systems operational";
+    const subject = `Weekly report: ${headline}`;
 
     const statusDot = (status: string) => {
         const color = status === "operational" ? "#1a7a4a" : status === "degraded" ? "#e8500a" : "#d32f2f";
@@ -748,14 +852,14 @@ export async function sendWeeklyDigestEmail({ to, pages }: { to: string; pages: 
     const pagesHtml = pages.map((page) => {
         const pageUrl = `https://${page.slug}.statsy.page`;
         const servicesHtml = page.services.map((s) =>
-            `<tr><td style="padding:6px 0;font-size:0.85rem;color:#3d3530;">${statusDot(s.status)}${s.name}</td>
+            `<tr><td style="padding:6px 0;font-size:0.85rem;color:#3d3530;">${statusDot(s.status)}${escapeHtml(s.name)}${s.uptimePct !== null ? `<span style="color:#8a8070;"> · ${s.uptimePct}% uptime${s.avgResponseMs !== null ? `, ${s.avgResponseMs}ms avg` : ""}</span>` : ""}</td>
              <td style="padding:6px 0;font-size:0.85rem;text-align:right;color:${s.status === "operational" ? "#1a7a4a" : s.status === "degraded" ? "#e8500a" : "#d32f2f"};font-weight:600;text-transform:capitalize;">${s.status}</td></tr>`,
         ).join("");
 
         return `
         <div style="margin-bottom:24px;border:1.5px solid #e4dfd4;border-radius:4px;overflow:hidden;">
           <div style="background:#f5f2eb;padding:12px 20px;border-bottom:1px solid #e4dfd4;display:flex;justify-content:space-between;align-items:center;">
-            <a href="${pageUrl}" style="font-size:0.95rem;font-weight:900;color:#1a1714;text-decoration:none;letter-spacing:-0.03em;">${page.name}</a>
+            <a href="${pageUrl}" style="font-size:0.95rem;font-weight:900;color:#1a1714;text-decoration:none;letter-spacing:-0.03em;">${escapeHtml(page.name)}</a>
             <span style="font-size:0.75rem;color:#8a8070;">${page.incidentCount === 0 ? "No incidents" : `${page.incidentCount} incident${page.incidentCount === 1 ? "" : "s"}`}</span>
           </div>
           <div style="padding:8px 20px 12px;background:white;">
@@ -768,6 +872,7 @@ export async function sendWeeklyDigestEmail({ to, pages }: { to: string; pages: 
         from: "Statsy <noreply@statsy.page>",
         to,
         subject,
+        headers: unsubscribeHeaders(unsubscribeUrl),
         html: `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
 <body style="margin:0;padding:0;background:#f5f2eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
@@ -783,7 +888,7 @@ export async function sendWeeklyDigestEmail({ to, pages }: { to: string; pages: 
       <tr><td style="padding:28px 32px 8px;">
         <p style="margin:0 0 4px;font-size:0.75rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#8a8070;">Weekly report</p>
         <h1 style="margin:0 0 8px;font-size:1.4rem;color:#1a1714;font-weight:900;letter-spacing:-0.04em;line-height:1.2;">
-          ${allOperational ? "All systems operational" : `${totalIncidents} incident${totalIncidents === 1 ? "" : "s"} this week`}
+          ${escapeHtml(headline)}
         </h1>
         <p style="margin:0 0 24px;font-size:0.85rem;color:#8a8070;">Here's your past 7 days across all status pages.</p>
         ${pagesHtml}
@@ -791,7 +896,7 @@ export async function sendWeeklyDigestEmail({ to, pages }: { to: string; pages: 
       </td></tr>
       <tr><td style="border-top:1px solid #e8e2d9;padding:14px 32px;">
         <p style="margin:0;font-size:0.75rem;color:#8a8070;">
-          <a href="https://statsy.page" style="color:#e8500a;text-decoration:none;font-weight:600;">Statsy</a> · Status pages for everyone
+          <a href="https://statsy.page" style="color:#e8500a;text-decoration:none;font-weight:600;">Statsy</a> · <a href="${unsubscribeUrl}" style="color:#8a8070;text-decoration:underline;">Stop these emails</a>
         </p>
       </td></tr>
     </table>

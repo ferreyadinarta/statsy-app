@@ -6,13 +6,19 @@ import LogoutButton from "@/components/dashboard/LogoutButton";
 import StatusPageClient from "./StatusPageClient";
 import { getUserPlanAndGrace } from "@/lib/plan";
 import { getUserFromHeaders } from "@/lib/auth";
+import { getUptime } from "@/lib/uptime-server";
+import { getWebhookKind } from "@/lib/webhook-server";
 
 type PageProps = {
     params: Promise<{ slug: string }>;
+    searchParams: Promise<{ incident?: string | string[] }>;
 };
 
-export default async function StatusPageManagePage({ params }: PageProps) {
+export default async function StatusPageManagePage({ params, searchParams }: PageProps) {
     const { slug } = await params;
+    // Outage emails link here with ?incident=<service name>.
+    const { incident: incidentParam } = await searchParams;
+    const incidentService = typeof incidentParam === "string" ? incidentParam.slice(0, 100) : null;
     const user = await getUserFromHeaders();
     if (!user) redirect("/login");
 
@@ -48,12 +54,18 @@ export default async function StatusPageManagePage({ params }: PageProps) {
             .from("incidents")
             .select(`*, incident_updates(id, message, status, created_at)`)
             .eq("status_page_id", page.id)
-            .gte("created_at", dateThreshold.toISOString())
+            // Open incidents always show, so they can be resolved.
+            .or(`created_at.gte.${dateThreshold.toISOString()},status.neq.resolved`)
             .order("created_at", { ascending: false }),
         supabase
             .from("subscribers")
             .select("*", { count: "exact", head: true })
             .eq("status_page_id", page.id),
+    ]);
+
+    const [uptime, webhookKind] = await Promise.all([
+        getUptime((services ?? []).map((s) => s.id), daysToShow),
+        getWebhookKind(page.id),
     ]);
 
     return (
@@ -124,8 +136,7 @@ export default async function StatusPageManagePage({ params }: PageProps) {
 
             <main className="max-w-5xl mx-auto px-4 sm:px-8 pt-8 pb-14">
                 <div
-                    className="mb-6 pb-6"
-                    style={{ borderBottom: "1.5px solid #e4dfd4" }}
+                    className="mb-6"
                 >
                     {/* Breadcrumb */}
                     <div className="flex items-center gap-2 mb-4">
@@ -149,6 +160,7 @@ export default async function StatusPageManagePage({ params }: PageProps) {
                         </span>
                     </div>
 
+                    <div className="flex items-end justify-between gap-4">
                     <h1
                         style={{
                             fontFamily: "var(--font-head)",
@@ -161,10 +173,13 @@ export default async function StatusPageManagePage({ params }: PageProps) {
                     >
                         {page.name}
                     </h1>
-                    <p className="text-sm mt-1" style={{ color: "#8a8070" }}>
-                        Manage services, post incidents, and keep your users
-                        informed.
-                    </p>
+                    <Link
+                        href={`/dashboard/${page.slug}/settings`}
+                        className="flex-shrink-0 text-sm font-semibold underline underline-offset-4 text-[#6b6358] hover:text-[#1a1714]"
+                    >
+                        Settings
+                    </Link>
+                    </div>
                 </div>
 
                 <StatusPageClient
@@ -174,6 +189,9 @@ export default async function StatusPageManagePage({ params }: PageProps) {
                     subscriberCount={subscriberCount ?? 0}
                     plan={plan}
                     graceInfo={graceInfo}
+                    uptime={uptime}
+                    hasWebhook={webhookKind !== null}
+                    incidentService={incidentService}
                 />
             </main>
 

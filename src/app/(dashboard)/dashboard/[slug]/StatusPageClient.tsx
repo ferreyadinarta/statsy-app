@@ -11,12 +11,9 @@ import {
     XCircle,
     Edit2,
     Trash2,
-    ExternalLink,
-    Users,
     Code2,
     Copy,
     Check,
-    Settings,
     Zap,
 } from "lucide-react";
 import DeleteServiceConfirm from "@/components/services/DeleteServiceConfirm";
@@ -25,6 +22,13 @@ import EditServiceModal from "@/components/services/EditServiceModal";
 import CreateIncidentModal from "@/components/incidents/CreateIncidentModal";
 import IncidentCard from "@/components/incidents/IncidentCard";
 import ScheduleMaintenanceModal from "@/components/maintenance/ScheduleMaintenanceModal";
+import UrlQuickStart from "@/components/onboarding/UrlQuickStart";
+import StatusSummary from "@/components/dashboard/StatusSummary";
+import { formatMs, timeAgo } from "@/lib/time";
+import SetupChecklist from "@/components/onboarding/SetupChecklist";
+import UptimeStrip from "@/components/UptimeStrip";
+import { useToast } from "@/lib/use-toast";
+import type { ServiceUptime, UptimeMap } from "@/lib/uptime";
 import MaintenanceCard, { type Maintenance } from "@/components/maintenance/MaintenanceCard";
 
 type IncidentStatus = "investigating" | "identified" | "monitoring" | "resolved";
@@ -74,6 +78,9 @@ type Props = {
     subscriberCount: number;
     plan: "free" | "pro";
     graceInfo: GraceInfo;
+    uptime: UptimeMap;
+    hasWebhook: boolean;
+    incidentService: string | null;
 };
 
 // ── Syntax Highlighting ──────────────────────────────────────────────────────
@@ -470,12 +477,14 @@ function getStatusLabel(status: Service["status"]) {
 
 function ServiceCard({
     service,
+    uptime,
     paused,
     onEdit,
     onDelete,
     onAddMonitoring,
 }: {
     service: Service;
+    uptime?: ServiceUptime;
     paused: boolean;
     onEdit: () => void;
     onDelete: () => void;
@@ -484,7 +493,7 @@ function ServiceCard({
     const colors = getStatusColor(service.status);
     return (
         <div
-            className="flex items-center justify-between gap-3 px-5 py-4 rounded-[4px]"
+            className="px-5 py-4 rounded-[4px]"
             style={{
                 border: "1.5px solid #e4dfd4",
                 background: paused ? "#faf9f5" : "white",
@@ -492,6 +501,7 @@ function ServiceCard({
                 opacity: paused ? 0.6 : 1,
             }}
         >
+            <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
                 <span className="flex-shrink-0" style={{ color: paused ? "#c4bfb4" : colors.text }}>
                     {getStatusIcon(service.status)}
@@ -501,30 +511,19 @@ function ServiceCard({
                         {service.name}
                     </span>
                     {service.monitor_url ? (
-                        <span className="text-[11px] mt-0.5 block" style={{ color: "#b0a898" }}>
-                            auto
-                            {service.response_time_ms != null && (
-                                <> · {service.response_time_ms >= 1000
-                                    ? `${(service.response_time_ms / 1000).toFixed(1)}s`
-                                    : `${service.response_time_ms}ms`}</>
-                            )}
-                            {" · "}
-                            {service.last_checked_at
-                                ? (() => {
-                                    const diff = Math.floor((Date.now() - new Date(service.last_checked_at).getTime()) / 60000);
-                                    return diff < 1 ? "just now" : `${diff}m ago`;
-                                })()
-                                : "checking soon"}
+                        <span className="text-xs mt-0.5 block" style={{ color: "#6b6358" }}>
+                            {service.last_checked_at ? `Checked ${timeAgo(service.last_checked_at)}` : "First check coming up"}
+                            {service.last_checked_at && service.response_time_ms != null && `, ${formatMs(service.response_time_ms)}`}
                         </span>
                     ) : (
                         <button
                             onClick={onAddMonitoring}
-                            className="text-[11px] mt-0.5 cursor-pointer transition-colors"
-                            style={{ color: "#c4bfb4" }}
-                            onMouseEnter={(e) => (e.currentTarget.style.color = "#e8500a")}
-                            onMouseLeave={(e) => (e.currentTarget.style.color = "#c4bfb4")}
+                            className="text-xs font-semibold underline underline-offset-2 mt-0.5 cursor-pointer transition-colors"
+                            style={{ color: "#c94008" }}
+                            onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
+                            onMouseLeave={(e) => (e.currentTarget.style.color = "#c94008")}
                         >
-                            + add monitoring
+                            Turn on monitoring
                         </button>
                     )}
                 </div>
@@ -568,6 +567,16 @@ function ServiceCard({
                     <Trash2 size={14} strokeWidth={2} />
                 </button>
             </div>
+            </div>
+            {uptime && !paused && (
+                <div className="mt-3">
+                    <UptimeStrip days={uptime.days} />
+                    <p className="text-xs mt-1.5" style={{ color: "#6b6358" }}>
+                        <strong style={{ color: "#1a1714" }}>{uptime.uptimePct}%</strong> uptime over {uptime.days.length} days
+                        {uptime.avgResponseMs !== null && <> · {uptime.avgResponseMs}ms average</>}
+                    </p>
+                </div>
+            )}
         </div>
     );
 }
@@ -581,7 +590,11 @@ export default function StatusPageClient({
     subscriberCount,
     plan,
     graceInfo,
+    uptime,
+    hasWebhook,
+    incidentService,
 }: Props) {
+    const { success, error: showError } = useToast();
     const [localServices, setLocalServices] = useState<Service[]>(initialServices);
     const [localIncidents, setLocalIncidents] = useState<Incident[]>(initialIncidents);
 
@@ -589,7 +602,8 @@ export default function StatusPageClient({
     const [editingService, setEditingService] = useState<Service | null>(null);
     const [focusMonitorUrl, setFocusMonitorUrl] = useState(false);
     const [deletingService, setDeletingService] = useState<Service | null>(null);
-    const [showCreateIncident, setShowCreateIncident] = useState(false);
+    const [showCreateIncident, setShowCreateIncident] = useState(incidentService !== null);
+    const [incidentTitle, setIncidentTitle] = useState(incidentService ? `${incidentService} is down` : "");
     const [maintenance, setMaintenance] = useState<Maintenance[]>([]);
     const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
     const [editingMaintenance, setEditingMaintenance] = useState<Maintenance | null>(null);
@@ -652,6 +666,36 @@ export default function StatusPageClient({
 
     function handleServiceAdded(service: Service) {
         setLocalServices((prev) => [...prev, service]);
+    }
+
+    async function handleQuickAdd(url: string): Promise<string | null> {
+        const res = await fetch("/api/services", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: "Website", status: "operational", status_page_id: page.id, monitor_url: url }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return data.error ?? "Something went wrong. Please try again.";
+        handleServiceAdded(data.service);
+        if (data.check?.ok) success(data.check.message);
+        else if (data.check) showError(data.check.message);
+        return null;
+    }
+
+    // Edits an unmonitored service if there is one, otherwise adds a new one.
+    function handleAddMonitoring() {
+        const target = localServices.find((s) => !s.monitor_url && !overLimitServiceIds.has(s.id));
+        if (target) {
+            setEditingService(target);
+            setFocusMonitorUrl(true);
+        } else {
+            setShowAddModal(true);
+        }
+    }
+
+    function openIncident(title = "") {
+        setIncidentTitle(title);
+        setShowCreateIncident(true);
     }
 
     function handleServiceEdited(service: Service) {
@@ -742,75 +786,23 @@ export default function StatusPageClient({
                 </div>
             )}
 
-            {/* Top bar — View public page + subscriber count */}
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-10">
-                <div
-                    className="flex items-center gap-2 px-3 py-2 rounded-[4px]"
-                    style={{
-                        background: "white",
-                        border: "1.5px solid #e4dfd4",
-                    }}
-                >
-                    <Users size={14} style={{ color: "#8a8070" }} />
-                    <span
-                        className="text-sm font-semibold"
-                        style={{ color: "#3d3830" }}
-                    >
-                        {subscriberCount}{" "}
-                        <span style={{ color: "#8a8070", fontWeight: 400 }}>
-                            {subscriberCount === 1
-                                ? "subscriber"
-                                : "subscribers"}
-                        </span>
-                    </span>
-                </div>
+            {(localServices.length > 0 || activeIncidents.length > 0) && (
+                <StatusSummary
+                    slug={page.slug}
+                    services={localServices}
+                    activeIncidentTitle={activeIncidents[0]?.title ?? null}
+                    subscriberCount={subscriberCount}
+                />
+            )}
 
-                <div className="flex items-center gap-2">
-                    <a
-                        href={`https://${page.slug}.statsy.page`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 rounded-[4px] px-3 py-2 text-sm font-semibold tracking-wider transition-all"
-                        style={{
-                            border: "1.5px solid #e4dfd4",
-                            color: "#3d3830",
-                            background: "white",
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = "#1a1714";
-                            e.currentTarget.style.color = "#1a1714";
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = "#e4dfd4";
-                            e.currentTarget.style.color = "#3d3830";
-                        }}
-                    >
-                        <ExternalLink size={12} strokeWidth={2.5} />
-                        <span className="hidden sm:inline">View public page</span>
-                        <span className="sm:hidden">View</span>
-                    </a>
-                    <Link
-                        href={`/dashboard/${page.slug}/settings`}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-[4px] text-sm font-medium no-underline transition-colors"
-                        style={{
-                            border: "1.5px solid #e4dfd4",
-                            color: "#3d3830",
-                            background: "white",
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = "#1a1714";
-                            e.currentTarget.style.color = "#1a1714";
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = "#e4dfd4";
-                            e.currentTarget.style.color = "#3d3830";
-                        }}
-                    >
-                        <Settings size={14} />
-                        Settings
-                    </Link>
-                </div>
-            </div>
+            {localServices.length > 0 && (
+                <SetupChecklist
+                    slug={page.slug}
+                    hasMonitoring={localServices.some((s) => s.monitor_url)}
+                    hasWebhook={hasWebhook}
+                    onAddMonitoring={handleAddMonitoring}
+                />
+            )}
 
             {/* ── SERVICES ── */}
             <section className="mb-10">
@@ -870,38 +862,21 @@ export default function StatusPageClient({
                 </div>
 
                 {localServices.length === 0 ? (
-                    <div
-                        className="flex flex-col items-center justify-center py-14 rounded-[4px]"
-                        style={{
-                            border: "1.5px dashed #e4dfd4",
-                            background: "white",
-                        }}
-                    >
-                        <div
-                            className="w-10 h-10 rounded-full flex items-center justify-center mb-4"
-                            style={{ background: "#f5f2eb" }}
-                        >
-                            <CheckCircle
-                                size={20}
-                                style={{ color: "#8a8070" }}
-                            />
-                        </div>
-                        <p
-                            className="text-sm font-semibold mb-1"
-                            style={{ color: "#3d3830" }}
-                        >
-                            No services yet
-                        </p>
-                        <p className="text-sm" style={{ color: "#8a8070" }}>
-                            Add your first service to start tracking status.
-                        </p>
-                    </div>
+                    <UrlQuickStart
+                        title="Put something on your page"
+                        description="Paste an address and Statsy checks it every few minutes. Visitors see the live status, and you get an email if it goes down."
+                        buttonLabel="Start monitoring"
+                        onSubmit={handleQuickAdd}
+                        secondaryLabel="No address? Add a service you update by hand"
+                        onSecondary={() => setShowAddModal(true)}
+                    />
                 ) : (
                     <div className="flex flex-col gap-3">
                         {localServices.map((service) => (
                             <ServiceCard
                                 key={service.id}
                                 service={service}
+                                uptime={uptime[service.id]}
                                 paused={overLimitServiceIds.has(service.id)}
                                 onEdit={() => setEditingService(service)}
                                 onDelete={() => setDeletingService(service)}
@@ -958,41 +933,12 @@ export default function StatusPageClient({
 
 
                 {plan === "free" && localServices.some((s) => s.monitor_url) && (
-                    <div
-                        className="flex items-center justify-between gap-4 px-4 py-3 rounded-[4px] mt-3"
-                        style={{
-                            background: "#fdf9f5",
-                            border: "1.5px solid #e4dfd4",
-                            borderLeft: "3px solid #e8500a",
-                        }}
-                    >
-                        <div className="flex items-center gap-3">
-                            <Zap size={14} style={{ color: "#e8500a", flexShrink: 0 }} />
-                            <div>
-                                <p className="text-xs font-semibold" style={{ color: "#1a1714" }}>
-                                    5-min checks on free plan
-                                </p>
-                                <p className="text-xs" style={{ color: "#8a8070" }}>
-                                    Upgrade to Pro for 1-min detection and custom intervals.
-                                </p>
-                            </div>
-                        </div>
-                        <Link
-                            href="/billing"
-                            className="flex-shrink-0 text-xs font-semibold rounded-[4px] px-3 py-1.5 transition-colors"
-                            style={{ background: "#1a1714", color: "#f5f2eb", border: "1.5px solid #1a1714" }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = "#e8500a";
-                                e.currentTarget.style.borderColor = "#e8500a";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = "#1a1714";
-                                e.currentTarget.style.borderColor = "#1a1714";
-                            }}
-                        >
-                            Upgrade →
+                    <p className="text-sm mt-3" style={{ color: "#6b6358" }}>
+                        Checked every 5 minutes.{" "}
+                        <Link href="/billing" className="underline underline-offset-2 hover:text-[#1a1714]">
+                            Pro checks every minute
                         </Link>
-                    </div>
+                    </p>
                 )}
             </section>
 
@@ -1017,12 +963,12 @@ export default function StatusPageClient({
                             {activeIncidents.length === 0
                                 ? hasServiceIssues
                                     ? "No active incidents - but services are reporting issues"
-                                    : "No active incidents - all systems operational"
+                                    : "No active incidents"
                                 : `${activeIncidents.length} active ${activeIncidents.length === 1 ? "incident" : "incidents"}`}
                         </p>
                     </div>
                     <button
-                        onClick={() => setShowCreateIncident(true)}
+                        onClick={() => openIncident()}
                         className="flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
                         style={{
                             background: "#1a1714",
@@ -1051,7 +997,7 @@ export default function StatusPageClient({
                     </button>
                 </div>
 
-                {activeIncidents.length === 0 ? (
+                {activeIncidents.length === 0 ? hasServiceIssues && (
                     <div
                         className="flex items-center gap-3 px-6 py-5 rounded-[4px]"
                         style={{
@@ -1061,16 +1007,26 @@ export default function StatusPageClient({
                     >
                         <div
                             className="w-2 h-2 rounded-full flex-shrink-0"
-                            style={{ background: hasServiceIssues ? "#d32f2f" : "#1a7a4a" }}
+                            style={{ background: "#d32f2f" }}
                         />
                         <p
                             className="text-sm font-medium"
                             style={{ color: "#3d3830" }}
                         >
-                            {hasServiceIssues
-                                ? "Service issues detected - no incident posted yet"
-                                : "All systems operational"}
+                            A service is having issues. Tell your users what&apos;s going on.
                         </p>
+                        {hasServiceIssues && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const affected = localServices.find((s) => s.status !== "operational");
+                                    openIncident(affected ? `${affected.name} is ${affected.status === "outage" ? "down" : "slow"}` : "");
+                                }}
+                                className="ml-auto flex-shrink-0 text-sm font-semibold underline underline-offset-2 cursor-pointer text-[#d32f2f] hover:text-[#1a1714]"
+                            >
+                                Post incident
+                            </button>
+                        )}
                     </div>
                 ) : (
                     <div className="flex flex-col gap-6">
@@ -1201,20 +1157,7 @@ export default function StatusPageClient({
                     </div>
                 )}
 
-                {maintenance.length === 0 ? (
-                    <div
-                        className="flex items-center gap-3 px-6 py-5 rounded-[4px]"
-                        style={{ border: "1.5px solid #e4dfd4", background: "white" }}
-                    >
-                        <div
-                            className="w-2 h-2 rounded-full flex-shrink-0"
-                            style={{ background: "#1a7a4a" }}
-                        />
-                        <p className="text-sm font-medium" style={{ color: "#3d3830" }}>
-                            No maintenance scheduled
-                        </p>
-                    </div>
-                ) : (
+                {maintenance.length > 0 && (
                     <div className="flex flex-col gap-6">
                         {maintenance.map((m) => (
                             <MaintenanceCard
@@ -1318,7 +1261,12 @@ export default function StatusPageClient({
             {showCreateIncident && (
                 <CreateIncidentModal
                     pageId={page.id}
-                    onClose={() => setShowCreateIncident(false)}
+                    initialTitle={incidentTitle}
+                    onClose={() => {
+                        setShowCreateIncident(false);
+                        // Drop ?incident= so a refresh doesn't reopen this.
+                        if (incidentService) window.history.replaceState(null, "", window.location.pathname);
+                    }}
                     onSuccess={handleIncidentCreated}
                 />
             )}

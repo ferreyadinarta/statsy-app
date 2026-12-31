@@ -5,6 +5,9 @@ import SubscribeButton from "@/components/public/SubscribeButton";
 import type { Metadata } from "next";
 import { getUserPlan, PLAN_LIMITS } from "@/lib/plan";
 import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
+import { getUptime } from "@/lib/uptime-server";
+import { getOverallStatus, OVERALL_LABEL } from "@/lib/overall-status";
+import { scriptJson } from "@/lib/html";
 import { cache } from "react";
 
 // Show the error page instead of "not found" or a false "all operational".
@@ -28,14 +31,14 @@ const getStatusPage = cache(async (slug: string) => {
 });
 
 function computeLastUpdated(
-    services: { created_at: string }[],
+    services: { created_at: string; last_checked_at: string | null }[],
     incidents: {
         created_at: string;
         incident_updates: { created_at: string }[];
     }[],
 ): string | null {
     const allDates = [
-        ...services.map((s) => new Date(s.created_at).getTime()),
+        ...services.map((s) => new Date(s.last_checked_at ?? s.created_at).getTime()),
         ...incidents.map((i) => new Date(i.created_at).getTime()),
         ...incidents.flatMap((i) =>
             i.incident_updates.map((u) => new Date(u.created_at).getTime()),
@@ -108,7 +111,8 @@ export default async function PublicStatusPage({ params }: PageProps) {
     ] = await Promise.all([
         supabase
             .from("services")
-            .select("*")
+            // No monitor_url: it can hold private paths or tokens.
+            .select("id, name, status, created_at, last_checked_at")
             .eq("status_page_id", page.id)
             .order("created_at", { ascending: true }),
         getUserPlan(page.user_id),
@@ -137,7 +141,8 @@ export default async function PublicStatusPage({ params }: PageProps) {
         .from("incidents")
         .select(`*, incident_updates(*)`)
         .eq("status_page_id", page.id)
-        .gte("created_at", dateThreshold.toISOString())
+        // Open incidents always show, however old.
+        .or(`created_at.gte.${dateThreshold.toISOString()},status.neq.resolved`)
         .order("created_at", { ascending: false });
 
     const { data: maintenance, error: maintenanceError } = await supabase
@@ -154,13 +159,10 @@ export default async function PublicStatusPage({ params }: PageProps) {
     const lastUpdated = computeLastUpdated(services ?? [], incidents ?? []);
 
     const allowedServices = (services ?? []).slice(0, PLAN_LIMITS[ownerPlan].services);
-    const hasOutage = allowedServices.some((s) => s.status === "outage");
-    const hasDegraded = allowedServices.some((s) => s.status === "degraded");
-    const overallStatus = hasOutage
-        ? "Some systems are experiencing an outage"
-        : hasDegraded
-        ? "Some systems are degraded"
-        : "All systems operational";
+    const overallStatus = OVERALL_LABEL[
+        getOverallStatus(allowedServices, (incidents ?? []).some((i) => i.status !== "resolved"))
+    ];
+    const uptime = await getUptime(allowedServices.map((s) => s.id), daysToShow);
 
     const pageUrl = `https://${slug}.statsy.page`;
     const jsonLd = {
@@ -192,7 +194,7 @@ export default async function PublicStatusPage({ params }: PageProps) {
         <>
         <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            dangerouslySetInnerHTML={{ __html: scriptJson(jsonLd) }}
         />
         <div className="min-h-screen bg-[#f5f2eb] overflow-x-hidden">
             <header
@@ -206,8 +208,8 @@ export default async function PublicStatusPage({ params }: PageProps) {
                 {/* Left — subscribe button */}
                 <SubscribeButton statusPageId={page.id} />
 
-                {/* Right — Statsy branding */}
-                <a
+                {/* Right — Statsy branding, removed on Pro */}
+                {ownerPlan === "free" && <a
                     href="https://statsy.page"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -228,7 +230,7 @@ export default async function PublicStatusPage({ params }: PageProps) {
                             Statsy
                         </span>
                     </div>
-                </a>
+                </a>}
             </header>
 
             <main className="max-w-5xl mx-auto px-4 sm:px-8 pt-12 pb-20 overflow-x-hidden">
@@ -268,10 +270,8 @@ export default async function PublicStatusPage({ params }: PageProps) {
                 ) : (
                     <PublicStatusPageClient
                         page={page}
-                        services={(services ?? []).slice(
-                            0,
-                            PLAN_LIMITS[ownerPlan].services,
-                        )}
+                        services={allowedServices}
+                        uptime={uptime}
                         incidents={incidents ?? []}
                         maintenance={maintenance ?? []}
                         incidentDays={daysToShow}

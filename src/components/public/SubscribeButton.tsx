@@ -6,9 +6,10 @@ import { X, Bell } from "lucide-react";
 
 interface Props {
   statusPageId: string;
+  label?: string;
 }
 
-export default function SubscribeButton({ statusPageId }: Props) {
+export default function SubscribeButton({ statusPageId, label = "Subscribe" }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -53,7 +54,7 @@ export default function SubscribeButton({ statusPageId }: Props) {
       } else {
         setMessage({
           type: "success",
-          text: "You're subscribed! We'll email you when incidents are posted.",
+          text: "You're subscribed. We'll email you if anything changes.",
         });
         setEmail("");
       }
@@ -95,7 +96,7 @@ export default function SubscribeButton({ statusPageId }: Props) {
         }}
       >
         <Bell size={12} />
-        Subscribe
+        {label}
       </button>
 
       {/* Modal via portal — renders at document.body, outside header */}
@@ -130,7 +131,7 @@ export default function SubscribeButton({ statusPageId }: Props) {
                       margin: 0,
                     }}
                   >
-                    Get incident notifications
+                    Get status emails
                   </h2>
                   <p
                     style={{
@@ -139,7 +140,7 @@ export default function SubscribeButton({ statusPageId }: Props) {
                       margin: "4px 0 0",
                     }}
                   >
-                    We'll email you when incidents are posted or updated.
+                    We&apos;ll email you when something breaks and when it&apos;s fixed.
                   </p>
                 </div>
                 <button
@@ -181,6 +182,7 @@ export default function SubscribeButton({ statusPageId }: Props) {
                   <form onSubmit={handleSubmit} className="flex flex-col gap-3">
                     <input
                       type="email"
+                      aria-label="Email address"
                       placeholder="you@example.com"
                       value={email}
                       onChange={(e) => {

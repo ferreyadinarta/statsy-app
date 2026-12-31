@@ -24,6 +24,9 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackError = searchParams.get("error");
+  const nextParam = searchParams.get("next") ?? "";
+  // Only our own dashboard paths, so the link can't send people elsewhere.
+  const nextPath = /^\/(dashboard|billing)(?:[/?]|$)/.test(nextParam) ? nextParam : "/dashboard";
 
   function validate(): boolean {
     const errors: FieldErrors = {};
@@ -49,14 +52,15 @@ function LoginForm() {
       email,
       password,
     });
-    setLoading(false);
 
     if (error) {
+      setLoading(false);
       setAuthError("Invalid email or password.");
       return;
     }
 
-    router.push("/dashboard");
+    // Stays in the loading state until the dashboard replaces this page.
+    router.push(nextPath);
     router.refresh();
   }
 

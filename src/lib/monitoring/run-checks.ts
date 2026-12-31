@@ -3,9 +3,10 @@ import { sendOwnerStatusAlert, sendSubscriberStatusChangeAlert } from "@/lib/ema
 import { PLAN_LIMITS } from "@/lib/plan-shared";
 import { processMaintenanceTransitions } from "@/lib/maintenance";
 import { isTransientDbError } from "@/lib/supabase/resilience";
+import { probeUrl, type LookupHost } from "@/lib/monitoring/probe";
+import { getWebhooks, postToWebhook } from "@/lib/monitoring/webhooks";
 
 const DEFAULT_DEGRADED_THRESHOLD_MS = 3000;
-const PING_TIMEOUT_MS = 5000;
 const CONSECUTIVE_FAILURE_THRESHOLD = 2;
 const CONSECUTIVE_SLOW_THRESHOLD = 2;
 const CHECK_CONCURRENCY = 10;
@@ -14,61 +15,11 @@ const SUBSCRIBER_LIMIT = 500;
 const DISPLAY_REFRESH_MS = 15 * 60 * 1000;
 
 export type RunChecksDeps = {
-  lookupHost: (hostname: string, family: 4 | 6) => Promise<string>;
+  lookupHost: LookupHost;
   fetch?: typeof fetch;
 };
 
 export type RunChecksResult = { status: number; body: Record<string, unknown> };
-
-function isPrivateIp(ip: string): boolean {
-  // Unwrap IPv6-mapped IPv4 (::ffff:192.168.1.1)
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) ip = mapped[1];
-
-  if (ip === "::1" || ip === "::" || ip === "0:0:0:0:0:0:0:1") return true;
-  return [
-    /^127\./,
-    /^10\./,
-    /^172\.(1[6-9]|2\d|3[01])\./,
-    /^192\.168\./,
-    /^169\.254\./,
-    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-    /^0\./,
-    /^f[cd][0-9a-f]{2}:/i,
-    /^fe[89ab][0-9a-f]:/i,
-  ].some((re) => re.test(ip));
-}
-
-function ipLiteral(hostname: string): string | null {
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return hostname;
-  if (hostname.startsWith("[") && hostname.endsWith("]")) return hostname.slice(1, -1);
-  return null;
-}
-
-type UrlCheck = "safe" | "blocked" | "unresolvable";
-
-async function checkUrl(urlStr: string, lookupHost: RunChecksDeps["lookupHost"]): Promise<UrlCheck> {
-  let url: URL;
-  try {
-    url = new URL(urlStr);
-  } catch {
-    return "unresolvable";
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return "blocked";
-  const literal = ipLiteral(url.hostname);
-  if (literal) return isPrivateIp(literal) ? "blocked" : "safe";
-  try {
-    let address: string;
-    try {
-      address = await lookupHost(url.hostname, 4);
-    } catch {
-      address = await lookupHost(url.hostname, 6);
-    }
-    return isPrivateIp(address) ? "blocked" : "safe";
-  } catch {
-    return "unresolvable";
-  }
-}
 
 async function runWithConcurrency<T>(
   items: T[],
@@ -121,6 +72,13 @@ type NotificationTask = {
   newStatus: "operational" | "degraded" | "outage";
   isPro: boolean;
   ownerId: string;
+  reason: string | null;
+};
+
+type CheckResult = {
+  service_id: string;
+  failed: boolean;
+  response_time_ms: number | null;
 };
 
 type StateUpdate = {
@@ -219,6 +177,7 @@ export async function runChecks(
   const notificationTasks: NotificationTask[] = [];
   const stateUpdates: StateUpdate[] = [];
   const scheduleOnlyUpdates: ScheduleOnlyUpdate[] = [];
+  const checkResults: CheckResult[] = [];
 
   await runWithConcurrency(dueServices as ServiceRow[], CHECK_CONCURRENCY, async (service) => {
     const plan = planMap.get(service.user_id) ?? "free";
@@ -228,59 +187,24 @@ export async function runChecks(
       ? Date.now() - new Date(service.last_checked_at).getTime()
       : Infinity;
 
-    const start = Date.now();
-    let statusCode: number | null = null;
-    let responseTimeMs: number | null = null;
-    let pingFailed = false;
-
-    try {
-      const urlCheck = await checkUrl(service.monitor_url, lookupHost);
-      if (urlCheck === "blocked") {
-        // SSRF-blocked URL: advance schedule, keep state.
-        stateUpdates.push({
-          service_id: service.id,
-          next_check_at: nextCheckAt,
-          last_status_code: null,
-          consecutive_failures: service.consecutive_failures,
-          consecutive_slow_responses: service.consecutive_slow_responses,
-        });
-        if (lastWrite >= DISPLAY_REFRESH_MS) {
-          await supabase.from("services").update({ last_checked_at: runAt }).eq("id", service.id);
-        }
-        return;
+    const probe = await probeUrl(service.monitor_url, lookupHost, ping);
+    if (probe.outcome === "blocked") {
+      // SSRF-blocked URL: advance schedule, keep state.
+      stateUpdates.push({
+        service_id: service.id,
+        next_check_at: nextCheckAt,
+        last_status_code: null,
+        consecutive_failures: service.consecutive_failures,
+        consecutive_slow_responses: service.consecutive_slow_responses,
+      });
+      if (lastWrite >= DISPLAY_REFRESH_MS) {
+        await supabase.from("services").update({ last_checked_at: runAt }).eq("id", service.id);
       }
-      if (urlCheck === "unresolvable") {
-        responseTimeMs = Date.now() - start;
-        pingFailed = true;
-      } else {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), PING_TIMEOUT_MS);
-        try {
-          const res = await ping(service.monitor_url, {
-            method: "GET",
-            signal: controller.signal,
-            redirect: "manual",
-          });
-          clearTimeout(timeoutId);
-          responseTimeMs = Date.now() - start;
-          statusCode = res.status;
-          void res.body?.cancel().catch(() => {});
-          const isUp = res.ok || (res.status >= 300 && res.status < 400) || res.status === 401 || res.status === 403;
-          if (!isUp) pingFailed = true;
-        } catch (fetchErr) {
-          clearTimeout(timeoutId);
-          responseTimeMs = Date.now() - start;
-          pingFailed = true;
-          if (!(fetchErr instanceof Error && fetchErr.name === "AbortError")) {
-            console.error(`run-checks fetch error for service ${service.id}:`, fetchErr);
-          }
-        }
-      }
-    } catch (err) {
-      responseTimeMs = Date.now() - start;
-      pingFailed = true;
-      console.error(`run-checks unexpected error for service ${service.id}:`, err);
+      return;
     }
+    const { statusCode, responseTimeMs } = probe;
+    const pingFailed = probe.outcome === "down";
+    checkResults.push({ service_id: service.id, failed: pingFailed, response_time_ms: responseTimeMs });
 
     const degradedThresholdMs = service.degraded_threshold_ms ?? DEFAULT_DEGRADED_THRESHOLD_MS;
 
@@ -350,6 +274,7 @@ export async function runChecks(
         newStatus,
         isPro: plan === "pro",
         ownerId: service.user_id,
+        reason: probe.reason,
       });
     }
   });
@@ -361,6 +286,12 @@ export async function runChecks(
   if (scheduleOnlyUpdates.length > 0) {
     const { error: scheduleError } = await supabase.from("service_monitor_state").upsert(scheduleOnlyUpdates, { onConflict: "service_id" });
     if (scheduleError) console.error("run-checks schedule update error:", scheduleError);
+  }
+
+  if (checkResults.length > 0) {
+    const { error: statsError } = await supabase.rpc("record_service_checks", { results: checkResults });
+    // PGRST202: the v2 migration hasn't been run yet.
+    if (statsError && statsError.code !== "PGRST202") console.error("run-checks stats error:", statsError);
   }
 
   const emailPromises: Promise<unknown>[] = [];
@@ -387,6 +318,7 @@ export async function runChecks(
       .in("id", changedPageIds);
     if (pagesError) console.error("run-checks alert page lookup error:", pagesError);
     const pageMap = new Map<string, PageRow>((pages as PageRow[] | null)?.map((p) => [p.id, p]) ?? []);
+    const webhooks = await getWebhooks(supabase, changedPageIds);
 
     for (const task of notificationTasks) {
       const page = pageMap.get(task.statusPageId);
@@ -400,7 +332,20 @@ export async function runChecks(
           newStatus: task.newStatus,
           pageSlug: page.slug,
           pageName: page.name,
+          reason: task.reason,
         }));
+      }
+
+      const webhookUrl = webhooks.get(task.statusPageId);
+      if (webhookUrl) {
+        const headline = task.newStatus === "operational"
+          ? `✅ ${task.serviceName} has recovered`
+          : `${task.newStatus === "outage" ? "🔴" : "🟠"} ${task.serviceName}: ${task.newStatus}${task.reason ? ` (${task.reason})` : ""}`;
+        emailPromises.push(
+          postToWebhook(webhookUrl, `${headline}\n${page.name}: https://${page.slug}.statsy.page`).then((ok) => {
+            if (!ok) throw new Error("chat webhook failed");
+          }),
+        );
       }
 
       let offset = 0;
@@ -433,7 +378,7 @@ export async function runChecks(
     const results = await Promise.allSettled(emailPromises);
     const failed = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
     if (failed.length > 0) {
-      console.error(`${failed.length}/${results.length} email sends failed:`, failed.map((f) => f.reason));
+      console.error(`${failed.length}/${results.length} alert sends failed:`, failed.map((f) => f.reason));
     }
   }
 

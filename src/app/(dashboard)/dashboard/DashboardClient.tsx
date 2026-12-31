@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ExternalLink, Plus, FileText, Lock, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Lock, Trash2 } from "lucide-react";
+import UrlQuickStart from "@/components/onboarding/UrlQuickStart";
 import CreatePageModal from "../../../components/dashboard/CreatePageModal";
 import DeletePageModal from "../../../components/dashboard/DeletePageModal";
 import { useToast } from "@/lib/use-toast";
 import type { GraceInfo } from "@/lib/plan-shared";
 import { PLAN_LIMITS } from "@/lib/plan-shared";
 
-type PageStatus = "operational" | "degraded" | "outage";
+type PageStatus = "operational" | "degraded" | "outage" | "empty";
 
 type StatusPage = {
     id: string;
@@ -31,6 +32,7 @@ const STATUS_CONFIG: Record<PageStatus, { label: string; color: string; bg: stri
     operational: { label: "Operational", color: "#16a34a", bg: "rgba(22,163,74,0.08)", border: "rgba(22,163,74,0.2)" },
     degraded: { label: "Degraded", color: "#d97706", bg: "rgba(217,119,6,0.08)", border: "rgba(217,119,6,0.2)" },
     outage: { label: "Outage", color: "#dc2626", bg: "rgba(220,38,38,0.08)", border: "rgba(220,38,38,0.2)" },
+    empty: { label: "Needs setup", color: "#6b6358", bg: "#f5f2eb", border: "#e4dfd4" },
 };
 
 export default function DashboardClient({ pages: initialPages, plan, overLimitPageIds, graceInfo }: Props) {
@@ -45,8 +47,22 @@ export default function DashboardClient({ pages: initialPages, plan, overLimitPa
     const atLimit = localPages.length >= (PLAN_LIMITS[plan as keyof typeof PLAN_LIMITS]?.pages ?? 1);
 
     function handlePageCreated(page: { id: string; name: string; slug: string; created_at: string }) {
-        setLocalPages((prev) => [...prev, { ...page, overallStatus: "operational" }]);
+        setLocalPages((prev) => [...prev, { ...page, overallStatus: "empty" }]);
         setShowModal(false);
+    }
+
+    async function handleQuickStart(url: string): Promise<string | null> {
+        const res = await fetch("/api/onboarding", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return data.error ?? "Something went wrong. Please try again.";
+        if (data.check?.ok) success(`Your page is live. ${data.check.message}`);
+        else if (data.check) showError(data.check.message);
+        router.push(`/dashboard/${data.slug}`);
+        return null;
     }
 
     async function handleDeletePage(): Promise<void> {
@@ -113,47 +129,15 @@ export default function DashboardClient({ pages: initialPages, plan, overLimitPa
             )}
 
             {localPages.length === 0 ? (
-                <div
-                    className="rounded-[4px] flex flex-col items-center text-center py-20"
-                    style={{ border: "1.5px dashed #c4bfb4", background: "white" }}
-                >
-                    <div
-                        className="w-12 h-12 rounded-[4px] flex items-center justify-center mb-6"
-                        style={{ background: "rgba(232,80,10,0.08)", border: "1px solid rgba(232,80,10,0.15)" }}
-                    >
-                        <FileText size={22} style={{ color: "#e8500a" }} />
-                    </div>
-                    <h2
-                        style={{
-                            fontFamily: "var(--font-head)",
-                            fontWeight: 900,
-                            fontSize: "1.2rem",
-                            letterSpacing: "-0.03em",
-                            marginBottom: "8px",
-                        }}
-                    >
-                        No status pages yet
-                    </h2>
-                    <p className="text-sm max-w-xs mb-8 leading-relaxed" style={{ color: "#8a8070" }}>
-                        Create your first status page and start keeping your users informed when things go wrong.
-                    </p>
-                    <button
-                        onClick={() => setShowModal(true)}
-                        className="flex items-center gap-2 rounded-[4px] px-5 py-2.5 text-sm font-medium transition-colors duration-150 cursor-pointer"
-                        style={{ background: "#1a1714", color: "#f5f2eb", border: "1.5px solid #1a1714" }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.background = "#e8500a";
-                            e.currentTarget.style.borderColor = "#e8500a";
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = "#1a1714";
-                            e.currentTarget.style.borderColor = "#1a1714";
-                        }}
-                    >
-                        <Plus size={15} />
-                        Create status page
-                    </button>
-                </div>
+                <UrlQuickStart
+                    title="What should we watch?"
+                    description="Paste your website's address. Statsy creates your status page, checks the site every few minutes, and emails you if it goes down."
+                    buttonLabel="Create my status page"
+                    onSubmit={handleQuickStart}
+                    secondaryLabel="No website? Set up a page by hand"
+                    onSecondary={() => setShowModal(true)}
+                    showPreview
+                />
             ) : (
                 <div className="flex flex-col gap-3">
                     {/* Header row */}

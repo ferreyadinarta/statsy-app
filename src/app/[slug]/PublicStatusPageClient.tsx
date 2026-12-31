@@ -5,6 +5,10 @@ import { createClient } from "@/lib/supabase/client";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wrench, Calendar } from "lucide-react";
+import UptimeStrip from "@/components/UptimeStrip";
+import SubscribeButton from "@/components/public/SubscribeButton";
+import { getOverallStatus, OVERALL_LABEL, statusHeadline } from "@/lib/overall-status";
+import type { UptimeMap } from "@/lib/uptime";
 import {
   computeUptimeBars as computeBars,
   maintenanceDayKeys,
@@ -54,6 +58,7 @@ type PublicMaintenance = {
 type Props = {
   page: StatusPage;
   services: Service[];
+  uptime: UptimeMap;
   incidents: Incident[];
   maintenance: PublicMaintenance[];
   incidentDays: number;
@@ -277,12 +282,14 @@ function MaintenanceBanner({
 export default function PublicStatusPageClient({
   page,
   services: initialServices,
+  uptime: initialUptime,
   incidents: initialIncidents,
   maintenance: initialMaintenance,
   incidentDays: initialIncidentDays,
   lastUpdated: initialLastUpdated,
 }: Props) {
   const [services, setServices] = useState<Service[]>(initialServices);
+  const [uptime, setUptime] = useState<UptimeMap>(initialUptime);
   const [incidents, setIncidents] = useState<Incident[]>(initialIncidents);
   const [maintenance, setMaintenance] = useState<PublicMaintenance[]>(initialMaintenance);
   const [incidentDays, setIncidentDays] = useState(initialIncidentDays);
@@ -303,6 +310,7 @@ export default function PublicStatusPageClient({
       shownServices.current = data.services;
       shownIncidents.current = data.incidents;
       setServices(data.services);
+      setUptime(data.uptime ?? {});
       setIncidents(data.incidents);
       setMaintenance(data.maintenance ?? []);
       setIncidentDays(data.incidentDays);
@@ -372,47 +380,20 @@ export default function PublicStatusPageClient({
 
     return () => timeouts.forEach(clearTimeout);
   }, [maintenance, refresh]);
-  function getOverallStatus() {
-    if (services.length === 0) return "operational";
-    if (services.some((s) => s.status === "outage")) return "outage";
-    if (services.some((s) => s.status === "degraded")) return "degraded";
-    return "operational";
-  }
-
-  const overallStatus = getOverallStatus();
-
-  function getOverallStatusConfig() {
-    switch (overallStatus) {
-      case "operational":
-        return {
-          bg: "#e8f5ee",
-          border: "#1a7a4a",
-          text: "#1a7a4a",
-          label: "All systems operational",
-        };
-      case "degraded":
-        return {
-          bg: "rgba(232,80,10,0.08)",
-          border: "#e8500a",
-          text: "#e8500a",
-          label: "Some systems degraded",
-        };
-      case "outage":
-        return {
-          bg: "#fdeae8",
-          border: "#d32f2f",
-          text: "#d32f2f",
-          label: "Service outage",
-        };
-      default:
-        return {
-          bg: "#e8f5ee",
-          border: "#1a7a4a",
-          text: "#1a7a4a",
-          label: "All systems operational",
-        };
-    }
-  }
+  const activeIncidents = incidents.filter((i) => i.status !== "resolved");
+  const overallStatus = getOverallStatus(services, activeIncidents.length > 0);
+  const statusConfig = {
+    label: overallStatus === "outage" || overallStatus === "degraded"
+      ? statusHeadline(services, null)
+      : OVERALL_LABEL[overallStatus],
+    ...{
+      operational: { bg: "#e8f5ee", border: "#1a7a4a", text: "#1a7a4a" },
+      degraded: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#c94008" },
+      incident: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#c94008" },
+      outage: { bg: "#fdeae8", border: "#d32f2f", text: "#d32f2f" },
+      empty: { bg: "white", border: "#a39b8d", text: "#6b6358" },
+    }[overallStatus],
+  };
 
   function getServiceStatusColor(status: Service["status"]) {
     switch (status) {
@@ -492,10 +473,10 @@ export default function PublicStatusPageClient({
     );
   }
 
-  const { bars: uptimeBars, uptimePct } = computeUptimeBars();
+  const { bars: uptimeBars } = computeUptimeBars();
   const streak = computeStreak();
-  const statusConfig = getOverallStatusConfig();
-  const activeIncidents = incidents.filter((i) => i.status !== "resolved");
+  const hasIssue = overallStatus === "outage" || overallStatus === "degraded" || overallStatus === "incident";
+  const hasUptime = services.some((s) => uptime[s.id]);
   const pastIncidents = incidents.filter((i) => i.status === "resolved");
   const upcomingMaintenance = maintenance.filter((m) => m.state === "scheduled");
   const ongoingMaintenance = maintenance.filter((m) => m.state === "in_progress");
@@ -507,55 +488,45 @@ export default function PublicStatusPageClient({
   return (
     <>
       {/* Header */}
-      <div className="mb-10">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-8 gap-3">
-          <div>
-            <h1
-              className="mb-2"
-              style={{
-                fontFamily: "var(--font-head)",
-                fontWeight: 900,
-                fontSize: "clamp(1.75rem, 6vw, 3rem)",
-                letterSpacing: "-0.04em",
-                lineHeight: "1",
-                color: "#1a1714",
-              }}
-            >
-              {page.name}
-            </h1>
-            <p className="text-sm font-medium break-words" style={{ color: "#8a8070" }}>
-              Current system status and incident updates
-              {lastUpdated && (
-                <>
-                  <span className="hidden sm:inline"> · Last updated {lastUpdated}</span>
-                  <span className="block sm:hidden mt-0.5">Last updated {lastUpdated}</span>
-                </>
-              )}
-            </p>
-          </div>
-
-          <div
-            className="flex items-center gap-2.5 px-5 py-3 rounded-full flex-shrink-0 self-start"
-            style={{
-              background: statusConfig.bg,
-              border: `1.5px solid ${statusConfig.border}`,
-            }}
-          >
-            {getServiceStatusDot(overallStatus as Service["status"])}
-            <span
-              className="text-sm font-bold"
-              style={{ color: statusConfig.text }}
+      <div className="mb-8">
+        <h1
+          className="mb-6 break-words"
+          style={{
+            fontFamily: "var(--font-head)",
+            fontWeight: 900,
+            fontSize: "clamp(1.75rem, 6vw, 3rem)",
+            letterSpacing: "-0.04em",
+            lineHeight: "1",
+            color: "#1a1714",
+          }}
+        >
+          {page.name}
+        </h1>
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 sm:px-6 py-5 rounded-[4px]"
+          style={{ background: statusConfig.bg, border: `1.5px solid ${statusConfig.border}` }}
+        >
+          <span className="w-3.5 h-3.5 rounded-full flex-shrink-0" style={{ background: statusConfig.border }} />
+          <div className="flex-1 basis-48 min-w-0">
+            <p
+              className="break-words"
+              style={{ fontFamily: "var(--font-head)", fontWeight: 900, fontSize: "clamp(1.15rem, 3.5vw, 1.5rem)", letterSpacing: "-0.02em", lineHeight: 1.2, color: statusConfig.text }}
             >
               {statusConfig.label}
-            </span>
+            </p>
+            {lastUpdated && (
+              <p className="text-sm mt-1" style={{ color: "#3d3830" }}>Last updated {lastUpdated.toLowerCase()}</p>
+            )}
           </div>
+          {hasIssue && <SubscribeButton statusPageId={page.id} label="Email me when it's fixed" />}
         </div>
-
-        <div
-          className="w-full"
-          style={{ height: "1.5px", background: "#1a1714" }}
-        />
       </div>
+
+      {/* ── ACTIVE INCIDENTS ── */}
+      {activeIncidents.length > 0 && (
+        <ActiveIncidentsSection incidents={activeIncidents} />
+      )}
 
       {/* ── MAINTENANCE BANNERS ── */}
       {(ongoingMaintenance.length > 0 || upcomingMaintenance.length > 0) && (
@@ -571,13 +542,13 @@ export default function PublicStatusPageClient({
 
       {/* ── SERVICES ── */}
       <section className="mb-10">
-        {services.length === 0 ? (
+        {services.length === 0 ? activeIncidents.length > 0 ? null : (
           <div
             className="flex flex-col items-center text-center py-16 rounded-[4px]"
             style={{ border: "1.5px solid #e4dfd4", background: "white" }}
           >
             <p className="text-sm" style={{ color: "#8a8070" }}>
-              No services configured yet
+              Nothing to show yet. Check back soon.
             </p>
           </div>
         ) : (
@@ -587,7 +558,7 @@ export default function PublicStatusPageClient({
               return (
                 <div
                   key={service.id}
-                  className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 rounded-[4px] transition-all cursor-default"
+                  className="px-4 sm:px-6 py-4 sm:py-5 rounded-[4px] transition-all cursor-default"
                   style={{
                     border: "1.5px solid #e4dfd4",
                     background: "white",
@@ -602,6 +573,7 @@ export default function PublicStatusPageClient({
                     e.currentTarget.style.borderLeftColor = colors.border;
                   }}
                 >
+                  <div className="flex items-center justify-between">
                   <span
                     className="text-base sm:text-lg font-bold min-w-0 truncate mr-3"
                     style={{
@@ -621,6 +593,18 @@ export default function PublicStatusPageClient({
                       {getServiceStatusLabel(service.status)}
                     </span>
                   </div>
+                  </div>
+                  {uptime[service.id] && (
+                    <div className="mt-3">
+                      <UptimeStrip days={uptime[service.id].days} height={24} />
+                      <div className="flex justify-between text-xs mt-1.5" style={{ color: "#6b6358" }}>
+                        <span className="sm:hidden">{Math.min(uptime[service.id].days.length, 30) - 1} days ago</span>
+                        <span className="hidden sm:inline">{uptime[service.id].days.length - 1} days ago</span>
+                        <span className="font-semibold" style={{ color: "#1a1714" }}>{uptime[service.id].uptimePct}% uptime over {uptime[service.id].measuredDays} day{uptime[service.id].measuredDays === 1 ? "" : "s"}</span>
+                        <span>Today</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -629,18 +613,17 @@ export default function PublicStatusPageClient({
       </section>
 
 
-      {/* ── UPTIME BARS ── */}
-      {services.length > 0 && (
+      {/* Incident history, only when there is no measured uptime to show */}
+      {services.length > 0 && !hasUptime && !hasIssue && (
         <section className="mb-10">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-0.5">
             <span className="text-sm font-medium" style={{ color: "#8a8070" }}>
-              {incidentDays}-day uptime:{" "}
-              <span className="font-bold" style={{ color: "#1a1714" }}>
-                {uptimePct}%
-              </span>
+              Incidents over the last {incidentDays} days
             </span>
-            <span className="text-sm font-semibold" style={{ color: "#1a7a4a" }}>
-              {streak === 0
+            <span className="text-sm font-semibold" style={{ color: activeIncidents.length > 0 || streak === 0 ? "#c94008" : "#1a7a4a" }}>
+              {activeIncidents.length > 0
+                ? "Incident ongoing"
+                : streak === 0
                 ? "Incident today"
                 : `${streak} day${streak === 1 ? "" : "s"} without incident`}
             </span>
@@ -679,11 +662,6 @@ export default function PublicStatusPageClient({
         </section>
       )}
 
-      {/* ── ACTIVE INCIDENTS ── */}
-      {activeIncidents.length > 0 && (
-        <ActiveIncidentsSection incidents={activeIncidents} />
-      )}
-
       {/* ── PAST INCIDENTS ── */}
       <section className="mt-10">
         <h2
@@ -703,10 +681,10 @@ export default function PublicStatusPageClient({
           >
             <div
               className="w-2 h-2 rounded-full flex-shrink-0"
-              style={{ background: "#1a7a4a" }}
+              style={{ background: hasIssue ? "#a39b8d" : "#1a7a4a" }}
             />
             <p className="text-sm font-medium" style={{ color: "#3d3830" }}>
-              No incidents in the past {incidentDays} days
+              No {hasIssue ? "earlier " : ""}incidents posted in the past {incidentDays} days
             </p>
           </div>
         ) : (

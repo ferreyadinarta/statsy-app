@@ -5,6 +5,7 @@ import DiscardConfirmModal from "@/components/ui/DiscardConfirmModal";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { useToast } from "@/lib/use-toast";
+import { slugError, slugify } from "@/lib/slug";
 
 type PageData = {
   id: string;
@@ -17,15 +18,6 @@ type Props = {
   onClose: () => void;
   onSuccess: (page: PageData) => void;
 };
-
-function slugify(str: string) {
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
-}
 
 type FieldErrors = {
   name?: string;
@@ -73,13 +65,11 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
     }
     if (!slug.trim()) {
       errors.slug = "Slug is required.";
-    } else if (!/^[a-z0-9-]+$/.test(slug)) {
-      errors.slug = "Lowercase letters, numbers, and hyphens only.";
-    } else if (slug.length < 3) {
-      errors.slug = "Slug must be at least 3 characters.";
+    } else {
+      errors.slug = slugError(slug) ?? undefined;
     }
     setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    return !errors.name && !errors.slug;
   }
 
   async function handleSubmit(e: { preventDefault(): void }) {
@@ -110,8 +100,7 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
     onSuccess(page);
     success(`${name.trim()} created successfully!`);
     setLoading(false);
-    onClose();
-    router.refresh();
+    router.push(`/dashboard/${page.slug}`);
   }
 
   return (

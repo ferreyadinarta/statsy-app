@@ -1,0 +1,72 @@
+export type DailyStat = {
+  service_id: string;
+  day: string;
+  checks: number;
+  failures: number;
+  response_ms_total: number;
+};
+
+export type UptimeDay = { day: string; uptime: number | null };
+
+export type ServiceUptime = {
+  days: UptimeDay[];
+  uptimePct: number | null;
+  avgResponseMs: number | null;
+  measuredDays: number;
+};
+
+export type UptimeMap = Record<string, ServiceUptime>;
+
+// Rounds down so an imperfect record never shows as 100%.
+function percent(checks: number, failures: number): number {
+  return Math.floor(((checks - failures) / checks) * 10000) / 100;
+}
+
+export function dayWindow(days: number, today: Date): string[] {
+  return Array.from({ length: days }, (_, i) => {
+    const d = new Date(today);
+    d.setUTCDate(d.getUTCDate() - (days - 1 - i));
+    return d.toISOString().slice(0, 10);
+  });
+}
+
+// Days without checks stay null: unknown is not the same as up.
+export function buildUptime(rows: DailyStat[], days: number, today: Date): UptimeMap {
+  const window = dayWindow(days, today);
+  const byService = new Map<string, Map<string, DailyStat>>();
+  for (const row of rows) {
+    if (row.checks <= 0 || row.day < window[0]) continue;
+    const stats = byService.get(row.service_id) ?? new Map<string, DailyStat>();
+    stats.set(row.day, row);
+    byService.set(row.service_id, stats);
+  }
+
+  const result: UptimeMap = {};
+  for (const [id, stats] of byService) {
+    let checks = 0;
+    let failures = 0;
+    let responseMs = 0;
+    for (const s of stats.values()) {
+      checks += s.checks;
+      failures += s.failures;
+      responseMs += Number(s.response_ms_total);
+    }
+    const successes = checks - failures;
+    result[id] = {
+      days: window.map((day) => {
+        const s = stats.get(day);
+        return { day, uptime: s ? percent(s.checks, s.failures) : null };
+      }),
+      uptimePct: percent(checks, failures),
+      measuredDays: stats.size,
+      avgResponseMs: successes > 0 ? Math.round(responseMs / successes) : null,
+    };
+  }
+  return result;
+}
+
+export function uptimeColor(uptime: number | null): string {
+  if (uptime === null) return "#e4dfd4";
+  if (uptime >= 99) return "#1a7a4a";
+  return uptime >= 90 ? "#e8500a" : "#d32f2f";
+}

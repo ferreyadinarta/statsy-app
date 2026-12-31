@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserPlan, PLAN_LIMITS } from "@/lib/plan";
 import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
+import { getUptime } from "@/lib/uptime-server";
 
 // Open pages keep showing their last known status when they get an error.
 function unavailable() {
@@ -27,14 +28,14 @@ function resolveMaintenanceState(
 }
 
 function computeLastUpdated(
-  services: { created_at: string }[],
+  services: { created_at: string; last_checked_at: string | null }[],
   incidents: {
     created_at: string;
     incident_updates: { created_at: string }[];
   }[],
 ): string | null {
   const allDates = [
-    ...services.map((s) => new Date(s.created_at).getTime()),
+    ...services.map((s) => new Date(s.last_checked_at ?? s.created_at).getTime()),
     ...incidents.map((i) => new Date(i.created_at).getTime()),
     ...incidents.flatMap((i) =>
       i.incident_updates.map((u) => new Date(u.created_at).getTime()),
@@ -76,7 +77,8 @@ export async function GET(
   ] = await Promise.all([
     supabase
       .from("services")
-      .select("*")
+      // No monitor_url: it can hold private paths or tokens.
+      .select("id, name, status, created_at, last_checked_at")
       .eq("status_page_id", page.id)
       .order("created_at", { ascending: true }),
     getUserPlan(page.user_id),
@@ -103,7 +105,8 @@ export async function GET(
     .from("incidents")
     .select(`*, incident_updates(id, message, status, created_at)`)
     .eq("status_page_id", page.id)
-    .gte("created_at", dateThreshold.toISOString())
+    // Open incidents always show, however old.
+    .or(`created_at.gte.${dateThreshold.toISOString()},status.neq.resolved`)
     .order("created_at", { ascending: false });
 
   const { data: maintenance, error: maintenanceError } = await supabase
@@ -121,11 +124,13 @@ export async function GET(
 
   const trimmedServices = (services ?? []).slice(0, PLAN_LIMITS[ownerPlan].services);
   const lastUpdated = computeLastUpdated(trimmedServices, incidents ?? []);
+  const uptime = await getUptime(trimmedServices.map((s) => s.id), daysToShow);
 
   return NextResponse.json(
     {
       pagePaused,
       services: trimmedServices,
+      uptime,
       incidents: incidents ?? [],
       maintenance: (maintenance ?? []).map((m) => ({
         ...m,

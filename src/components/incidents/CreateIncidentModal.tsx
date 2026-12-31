@@ -26,6 +26,7 @@ type Incident = {
 
 type Props = {
   pageId: string;
+  initialTitle?: string;
   onClose: () => void;
   onSuccess: (incident: Incident) => void;
 };
@@ -71,8 +72,8 @@ const statusOptions: {
   },
 ];
 
-export default function CreateIncidentModal({ pageId, onClose, onSuccess }: Props) {
-  const [title, setTitle] = useState("");
+export default function CreateIncidentModal({ pageId, initialTitle = "", onClose, onSuccess }: Props) {
+  const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<IncidentStatus>("investigating");
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -85,7 +86,7 @@ export default function CreateIncidentModal({ pageId, onClose, onSuccess }: Prop
   const { success, error: showError } = useToast();
 
   function handleClose() {
-    if (title.trim() || description.trim()) {
+    if (title.trim() !== initialTitle || description.trim()) {
       setShowDiscard(true);
       return;
     }

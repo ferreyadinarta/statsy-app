@@ -6,6 +6,8 @@ import LogoutButton from "@/components/dashboard/LogoutButton";
 import { getUserPlan } from "@/lib/plan";
 import SettingsClient from "./SettingsClient";
 import { getUserFromHeaders } from "@/lib/auth";
+import { getWebhookKind } from "@/lib/webhook-server";
+import AlertWebhookCard from "./AlertWebhookCard";
 
 type PageProps = {
     params: Promise<{ slug: string }>;
@@ -134,7 +136,10 @@ export default async function SettingsPage({ params }: PageProps) {
                     </h1>
                 </div>
 
-                <SettingsClient page={page} plan={plan} />
+                <div className="flex flex-col gap-6">
+                    <AlertWebhookCard pageId={page.id} initialKind={await getWebhookKind(page.id)} />
+                    <SettingsClient page={page} plan={plan} />
+                </div>
             </main>
         </div>
     );

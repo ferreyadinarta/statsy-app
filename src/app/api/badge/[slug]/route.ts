@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
+import { getOverallStatus, OVERALL_LABEL, toBadgeStatus } from "@/lib/overall-status";
 
 // Use service role so this works without a session (public endpoint)
 function getServiceClient() {
@@ -41,31 +42,19 @@ export async function GET(
         return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const { data: services, error: servicesError } = await supabase
-        .from("services")
-        .select("status")
-        .eq("status_page_id", page.id);
-    if (isTransientDbError(servicesError)) return unavailable();
+    const [{ data: services, error: servicesError }, { data: openIncidents, error: incidentsError }] = await Promise.all([
+        supabase.from("services").select("status").eq("status_page_id", page.id),
+        supabase.from("incidents").select("id").eq("status_page_id", page.id).neq("status", "resolved").limit(1),
+    ]);
+    if (isTransientDbError(servicesError) || isTransientDbError(incidentsError)) return unavailable();
 
-    // Derive overall status
-    let status: "operational" | "degraded" | "outage" = "operational";
-    if (services && services.some((s) => s.status === "outage")) {
-        status = "outage";
-    } else if (services && services.some((s) => s.status === "degraded")) {
-        status = "degraded";
-    }
-
-    const labelMap = {
-        operational: "All systems operational",
-        degraded: "Degraded performance",
-        outage: "Service outage",
-    };
+    const overall = getOverallStatus(services ?? [], (openIncidents ?? []).length > 0);
 
     const response = NextResponse.json({
         slug: page.slug,
         name: page.name,
-        status,
-        label: labelMap[status],
+        status: toBadgeStatus(overall),
+        label: OVERALL_LABEL[overall],
     });
 
     // CORS — allow any origin to fetch this (badge lives on external sites)

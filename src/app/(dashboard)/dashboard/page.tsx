@@ -27,7 +27,7 @@ export default async function DashboardPage() {
     const services = pagesRaw?.flatMap((p) => (p.services as { status_page_id: string; status: string }[] ?? [])) ?? [];
     const openIncidents = pagesRaw?.flatMap((p) => (p.incidents as { status_page_id: string; status: string }[] ?? [])) ?? [];
 
-    type PageStatus = "operational" | "degraded" | "outage";
+    type PageStatus = "operational" | "degraded" | "outage" | "empty";
     const pageStatusMap: Record<string, PageStatus> = {};
     for (const id of pages.map((p) => p.id)) {
         const svcStatuses = (services ?? [])
@@ -39,6 +39,7 @@ export default async function DashboardPage() {
         if (svcStatuses.includes("outage")) pageStatusMap[id] = "outage";
         else if (svcStatuses.includes("degraded") || hasOpenIncident)
             pageStatusMap[id] = "degraded";
+        else if (svcStatuses.length === 0) pageStatusMap[id] = "empty";
         else pageStatusMap[id] = "operational";
     }
 
@@ -201,15 +202,15 @@ export default async function DashboardPage() {
                     </h1>
                     <p className="mt-2 text-sm" style={{ color: "#8a8070" }}>
                         {pagesWithStatus.length === 0
-                            ? "Let's create your first status page, it only takes a minute."
+                            ? "Your status page is one address away."
                             : "Manage your pages, services, and incidents from here."}
                     </p>
                 </div>
 
                 <DashboardClient pages={pagesWithStatus} plan={plan} overLimitPageIds={overLimitPageIds} graceInfo={graceInfo} />
 
-                {/* Plan bar */}
-                <div
+                {/* Plan bar, once there is a page to apply it to */}
+                {pagesWithStatus.length > 0 && <div
                         className="mt-6 rounded-[4px] overflow-hidden"
                         style={{
                             background: "#ede9e0",
@@ -293,7 +294,7 @@ export default async function DashboardPage() {
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    </div>}
             </main>
 
             <style>{`@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }`}</style>

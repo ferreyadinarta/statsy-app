@@ -145,7 +145,10 @@ export async function proxy(request: NextRequest) {
     // Auth redirects
     if (!user && (pathname.startsWith("/dashboard") || pathname.startsWith("/billing"))) {
         const url = request.nextUrl.clone();
+        // Come back here after logging in, e.g. from an outage email.
+        const next = pathname + request.nextUrl.search;
         url.pathname = "/login";
+        url.search = pathname === "/dashboard" ? "" : `?next=${encodeURIComponent(next)}`;
         return NextResponse.redirect(url);
     }
 

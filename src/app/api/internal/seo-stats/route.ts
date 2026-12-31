@@ -126,12 +126,13 @@ async function getSignupStats() {
   );
   const since = new Date(Date.now() - WINDOW_DAYS * DAY_MS).toISOString();
 
-  const [{ data: pages, error: pagesError }, { data: users, error: usersError }] =
+  const [{ data: pages, error: pagesError }, { data: users, error: usersError }, { data: allPages, error: allPagesError }] =
     await Promise.all([
       supabase.from("status_pages").select("created_at").gte("created_at", since),
       supabase.auth.admin.listUsers({ perPage: 1000 }),
+      supabase.from("status_pages").select("user_id, services(monitor_url)"),
     ]);
-  if (pagesError || usersError) return { error: "db_failed" };
+  if (pagesError || usersError || allPagesError) return { error: "db_failed" };
 
   const perDay = (dates: string[]) =>
     dates.reduce<Record<string, number>>((acc, d) => {
@@ -141,6 +142,11 @@ async function getSignupStats() {
     }, {});
 
   const recentSignups = users.users.map((u) => u.created_at).filter((d) => d >= since);
+  // How far recent signups got: page, then service, then a monitored URL.
+  const recentIds = new Set(users.users.filter((u) => u.created_at >= since).map((u) => u.id));
+  const reached = (test: (services: { monitor_url: string | null }[]) => boolean) =>
+    new Set((allPages ?? []).filter((p) => recentIds.has(p.user_id) && test(p.services)).map((p) => p.user_id)).size;
+
   const pageDates = (pages ?? []).map((p) => p.created_at as string);
 
   return {
@@ -148,6 +154,11 @@ async function getSignupStats() {
     totalUsers: users.users.length,
     signups: recentSignups.length,
     signupsPerDay: perDay(recentSignups),
+    activation: {
+      madePage: reached(() => true),
+      addedService: reached((s) => s.length > 0),
+      monitoring: reached((s) => s.some((x) => x.monitor_url)),
+    },
     statusPagesCreated: pageDates.length,
     statusPagesPerDay: perDay(pageDates),
   };

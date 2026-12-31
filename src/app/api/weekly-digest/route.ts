@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { sendWeeklyDigestEmail } from "@/lib/email";
+import { hasOptedOut, unsubscribeUrl } from "@/lib/email-preferences";
+import { getUptime } from "@/lib/uptime-server";
 
 // Run once weekly via cron-job.org — Monday 9:00 AM UTC.
 // Same CRON_SECRET as run-checks.
@@ -56,9 +58,14 @@ export async function GET(req: NextRequest) {
     );
     const emailMap = new Map<string, string>();
     userIds.forEach((uid, i) => {
-        const email = emailResults[i]?.data?.user?.email;
-        if (email) emailMap.set(uid, email);
+        const user = emailResults[i]?.data?.user;
+        if (user?.email && !hasOptedOut(user)) emailMap.set(uid, user.email);
     });
+
+    const uptime = await getUptime(
+        activePages.flatMap((p) => (p.services as { id: string }[]).map((s) => s.id)),
+        7,
+    );
 
     // Send digests
     const sends = await Promise.allSettled(
@@ -69,18 +76,22 @@ export async function GET(req: NextRequest) {
             const userPages = (byUser.get(userId) ?? []).map((page) => {
                 const services = (page.services as { id: string; name: string; status: "operational" | "degraded" | "outage" }[]);
                 const incidents = (page.incidents as { id: string; status: string; created_at: string }[]);
-                // Count unique incident days (not every incident row)
-                const incidentCount = incidents.filter((i) => i.status !== "resolved" || true).length;
+                const incidentCount = incidents.length;
 
                 return {
                     name: page.name,
                     slug: page.slug,
-                    services: services.map((s) => ({ name: s.name, status: s.status })),
+                    services: services.map((s) => ({
+                        name: s.name,
+                        status: s.status,
+                        uptimePct: uptime[s.id]?.uptimePct ?? null,
+                        avgResponseMs: uptime[s.id]?.avgResponseMs ?? null,
+                    })),
                     incidentCount,
                 };
             });
 
-            await sendWeeklyDigestEmail({ to: userEmail, pages: userPages });
+            await sendWeeklyDigestEmail({ to: userEmail, pages: userPages, unsubscribeUrl: unsubscribeUrl(userId) });
         }),
     );
 

@@ -4,6 +4,7 @@ import { JSX, useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { X, CheckCircle, AlertCircle, XCircle, ChevronDown } from "lucide-react";
 import { useToast } from "@/lib/use-toast";
+import { normalizeUrl } from "@/lib/slug";
 
 function CustomSelect({ value, onChange, options }: {
   value: number;
@@ -159,8 +160,8 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
     } else if (name.trim().length < 2) {
       errors.name = "Service name must be at least 2 characters.";
     }
-    if (monitorUrl.trim() && !/^https?:\/\//i.test(monitorUrl.trim())) {
-      errors.monitor_url = "URL must start with http:// or https://";
+    if (monitorUrl.trim() && !normalizeUrl(monitorUrl)) {
+      errors.monitor_url = "Enter a web address, like yourapp.com";
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -178,7 +179,7 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
       body: JSON.stringify({
         name: name.trim(),
         status,
-        monitor_url: monitorUrl.trim() || null,
+        monitor_url: normalizeUrl(monitorUrl),
         check_interval_minutes: plan === "pro" && monitorUrl.trim() ? checkInterval : null,
         degraded_threshold_ms: monitorUrl.trim() ? degradedThreshold : null,
       }),
@@ -190,15 +191,18 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
       return;
     }
 
+    const { check, fields } = await res.json();
     onSuccess({
       ...service,
       name: name.trim(),
       status,
-      monitor_url: monitorUrl.trim() || null,
+      monitor_url: normalizeUrl(monitorUrl),
       check_interval_minutes: plan === "pro" && monitorUrl.trim() ? checkInterval : null,
       degraded_threshold_ms: monitorUrl.trim() ? degradedThreshold : null,
+      ...fields,
     });
-    success("Service Edited Successfully!");
+    if (check && !check.ok) showError(check.message);
+    else success(check ? `Saved. ${check.message}` : "Service saved.");
     setLoading(false);
     onClose();
     router.refresh();
@@ -320,7 +324,8 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
             </label>
             <input
               ref={monitorUrlRef}
-              type="url"
+              type="text"
+              inputMode="url"
               value={monitorUrl}
               onChange={(e) => {
                 setMonitorUrl(e.target.value);

@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
+import { getOverallStatus, OVERALL_LABEL, toBadgeStatus } from "@/lib/overall-status";
+import { escapeHtml, scriptJson } from "@/lib/html";
 
 function getServiceClient() {
     return createClient(
@@ -36,44 +38,15 @@ export async function GET(
         return new NextResponse("Not found", { status: 404 });
     }
 
-    const { data: services, error: servicesError } = await supabase
-        .from("services")
-        .select("status")
-        .eq("status_page_id", page.id);
-    if (isTransientDbError(servicesError)) return unavailable();
+    const [{ data: services, error: servicesError }, { data: openIncidents, error: incidentsError }] = await Promise.all([
+        supabase.from("services").select("status").eq("status_page_id", page.id),
+        supabase.from("incidents").select("id").eq("status_page_id", page.id).neq("status", "resolved").limit(1),
+    ]);
+    if (isTransientDbError(servicesError) || isTransientDbError(incidentsError)) return unavailable();
 
-    let status: "operational" | "degraded" | "outage" = "operational";
-    if (services && services.some((s) => s.status === "outage")) {
-        status = "outage";
-    } else if (services && services.some((s) => s.status === "degraded")) {
-        status = "degraded";
-    }
-
-    const configs = {
-        operational: {
-            bg: "#e8f5ee",
-            border: "#1a7a4a",
-            dot: "#1a7a4a",
-            text: "#1a7a4a",
-            label: "All systems operational",
-        },
-        degraded: {
-            bg: "rgba(232,80,10,0.1)",
-            border: "#e8500a",
-            dot: "#e8500a",
-            text: "#e8500a",
-            label: "Degraded performance",
-        },
-        outage: {
-            bg: "#fdeae8",
-            border: "#d32f2f",
-            dot: "#d32f2f",
-            text: "#d32f2f",
-            label: "Service outage",
-        },
-    };
-
-    const c = configs[status];
+    const overall = getOverallStatus(services ?? [], (openIncidents ?? []).length > 0);
+    const status = toBadgeStatus(overall);
+    const label = OVERALL_LABEL[overall];
     const pageUrl = `https://${slug}.statsy.page`;
 
     const html = `<!DOCTYPE html>
@@ -82,7 +55,7 @@ export async function GET(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-  <title>${page.name} - Status</title>
+  <title>${escapeHtml(page.name)} - Status</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
@@ -141,37 +114,37 @@ export async function GET(
   </style>
 </head>
 <body>
-  <a id="link" href="${pageUrl}" target="_blank" rel="noopener noreferrer">
+  <a id="link" href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer">
     <span class="dot" id="dot"></span>
-    <span class="name">${page.name}</span>
+    <span class="name">${escapeHtml(page.name)}</span>
     <span class="sep">·</span>
-    <span id="label">${c.label}</span>
+    <span id="label">${label}</span>
     <span class="arrow">↗</span>
   </a>
   <script>
     var CONFIGS = {
-      operational: { bg: '#e8f5ee', border: '#1a7a4a', dot: '#1a7a4a', text: '#1a7a4a', label: 'All systems operational' },
-      degraded:    { bg: 'rgba(232,80,10,0.1)', border: '#e8500a', dot: '#e8500a', text: '#e8500a', label: 'Degraded performance' },
-      outage:      { bg: '#fdeae8', border: '#d32f2f', dot: '#d32f2f', text: '#d32f2f', label: 'Service outage' }
+      operational: { bg: '#e8f5ee', border: '#1a7a4a', dot: '#1a7a4a', text: '#1a7a4a' },
+      degraded:    { bg: 'rgba(232,80,10,0.1)', border: '#e8500a', dot: '#e8500a', text: '#e8500a' },
+      outage:      { bg: '#fdeae8', border: '#d32f2f', dot: '#d32f2f', text: '#d32f2f' }
     };
-    function applyConfig(c) {
+    function applyConfig(c, label) {
       var link = document.getElementById('link');
       var root = document.documentElement;
       root.style.setProperty('--bg', c.bg);
       root.style.setProperty('--border', c.border);
       root.style.setProperty('--dot', c.dot);
       root.style.setProperty('--text', c.text);
-      document.getElementById('label').textContent = c.label;
+      document.getElementById('label').textContent = label;
     }
-    applyConfig(CONFIGS['${status}']);
+    applyConfig(CONFIGS['${status}'], ${scriptJson(label)});
     var lastPoll = Date.now();
     function poll() {
       // Don't poll from background tabs
       if (document.hidden) return;
       lastPoll = Date.now();
-      fetch('/api/badge/${slug}')
+      fetch('/api/badge/' + encodeURIComponent(${scriptJson(page.slug)}))
         .then(function(r) { return r.json(); })
-        .then(function(d) { if (CONFIGS[d.status]) applyConfig(CONFIGS[d.status]); })
+        .then(function(d) { if (CONFIGS[d.status]) applyConfig(CONFIGS[d.status], d.label); })
         .catch(function() {});
     }
     setInterval(poll, 60000);

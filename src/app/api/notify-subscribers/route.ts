@@ -25,8 +25,7 @@ export async function POST(req: NextRequest) {
   if (
     !status_page_id ||
     !incidentTitle ||
-    !incidentStatus ||
-    incidentMessage == null
+    !incidentStatus
   ) {
     return NextResponse.json({ error: "Missing fields." }, { status: 400 });
   }
@@ -84,7 +83,8 @@ export async function POST(req: NextRequest) {
     pageName: page.name,
     incidentTitle,
     incidentStatus,
-    incidentMessage,
+    // Descriptions are optional, and subscribers should hear about the incident anyway.
+    incidentMessage: incidentMessage ?? "",
     unsubscribeTokens,
     isPro: ownerPlan === "pro",
   });

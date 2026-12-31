@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserPlan, PLAN_LIMITS } from "@/lib/plan";
 import { getUserFromRequest } from "@/lib/auth";
+import { slugError } from "@/lib/slug";
 
 export async function POST(req: NextRequest) {
   const { name, slug } = await req.json();
@@ -12,6 +13,9 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+
+  const invalidSlug = slugError(String(slug));
+  if (invalidSlug) return NextResponse.json({ error: invalidSlug }, { status: 400 });
 
   const user = getUserFromRequest(req);
   if (!user) {

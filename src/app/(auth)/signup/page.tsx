@@ -8,16 +8,13 @@ import { OAuthButtons } from "@/components/auth/OAuthButtons";
 type FieldErrors = {
   email?: string;
   password?: string;
-  confirmPassword?: string;
   terms?: string;
 };
 
 export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [authError, setAuthError] = useState<string | null>(null);
@@ -41,11 +38,6 @@ export default function SignupPage() {
       errors.password = "Password is required.";
     } else if (password.length < 6) {
       errors.password = "Password must be at least 6 characters.";
-    }
-    if (!confirmPassword) {
-      errors.confirmPassword = "Please confirm your password.";
-    } else if (password !== confirmPassword) {
-      errors.confirmPassword = "Passwords do not match.";
     }
     if (!agreedToTerms) {
       errors.terms = "You must agree to the Terms & Conditions to continue.";
@@ -301,58 +293,6 @@ export default function SignupPage() {
             {fieldErrors.password && (
               <p className="text-xs" style={{ color: "#e8500a" }}>
                 {fieldErrors.password}
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
-              style={{ color: "#3d3830" }}
-            >
-              Confirm Password
-            </label>
-            <div className="relative">
-              <input
-                type={showConfirm ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setFieldErrors((prev) => ({
-                    ...prev,
-                    confirmPassword: undefined,
-                  }));
-                }}
-                placeholder="Repeat your password"
-                className="w-full rounded-[4px] px-4 py-3 pr-11 text-sm outline-none bg-white placeholder:text-[#c4bfb4]"
-                style={{
-                  border: `1.5px solid ${fieldErrors.confirmPassword ? "#e8500a" : "#e4dfd4"}`,
-                  color: "#1a1714",
-                  fontFamily: "var(--font-body)",
-                }}
-                onFocus={(e) => {
-                  if (!fieldErrors.confirmPassword)
-                    e.target.style.borderColor = "#1a1714";
-                }}
-                onBlur={(e) => {
-                  if (!fieldErrors.confirmPassword)
-                    e.target.style.borderColor = "#e4dfd4";
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors cursor-pointer"
-                style={{ color: "#c4bfb4" }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#c4bfb4")}
-              >
-                {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-            {fieldErrors.confirmPassword && (
-              <p className="text-xs" style={{ color: "#e8500a" }}>
-                {fieldErrors.confirmPassword}
               </p>
             )}
           </div>
