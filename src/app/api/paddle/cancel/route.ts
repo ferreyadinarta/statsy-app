@@ -1,7 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getUserFromRequest } from "@/lib/auth";
+
+function getServiceClient() {
+    return createServiceClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    );
+}
 
 export async function POST(req: NextRequest) {
     const user = getUserFromRequest(req);
@@ -57,7 +65,7 @@ export async function POST(req: NextRequest) {
         const err = await res.json().catch(() => ({}));
         // Sub already has a scheduled cancel — treat as success and sync DB
         if (err?.error?.code === "subscription_locked_pending_changes") {
-            await supabase
+            await getServiceClient()
                 .from("subscriptions")
                 .update({ status: "cancelled" })
                 .eq("user_id", user.id);
@@ -71,7 +79,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Sync DB immediately — don't wait for webhook (unreliable in dev/staging)
-    await supabase
+    await getServiceClient()
         .from("subscriptions")
         .update({ status: "cancelled" })
         .eq("user_id", user.id);

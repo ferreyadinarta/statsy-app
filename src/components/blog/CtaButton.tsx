@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function CtaButton({
   href = "https://statsy.page/signup",
-  children = "Get started free →",
+  children = "Get started free",
 }: {
   href?: string;
   children?: React.ReactNode;
@@ -14,7 +14,7 @@ export default function CtaButton({
         className="inline-flex items-center gap-2 px-6 py-3 rounded-[4px] font-semibold text-[15px] no-underline transition-colors"
         style={{
           background: "#e8500a",
-          color: "#ffffff",
+          color: "#1a1714",
           fontFamily: "var(--font-head)",
           letterSpacing: "-0.01em",
           textDecoration: "none",

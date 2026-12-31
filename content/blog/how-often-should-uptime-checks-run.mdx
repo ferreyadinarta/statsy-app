@@ -60,7 +60,7 @@ The interval is useless if the check doesn't test anything real. A few rules:
 
 Checking more often is not free for you or your tool. More requests mean more load on small servers (rarely a problem), more log noise, and in many products, a higher price tier. That is the reason intervals are a plan feature almost everywhere.
 
-On Statsy's Free plan, checks run every 5 minutes. On Pro ($15/month), you can run every 1 minute and set a custom interval per service, so the login endpoint can be checked every minute while the docs site stays at five. Both plans use the same rules: a 5-second timeout, and two consecutive failures before a service is marked down.
+On Statsy's Free plan, checks run every 5 minutes. On Pro ($15/month), you can run every 1 minute and set a custom interval per service, so the login endpoint can be checked every minute while the docs site stays at five. Both plans use the same rules: a 5-second timeout, and two consecutive failures before a service is marked down. After a first failure, Statsy checks again about a minute later instead of waiting for the full interval.
 
 If you're not sure you need the faster tier, start at 5 minutes. Look at your incident history after a month. If you keep finding out about problems from user emails before your monitor fires, shorten the interval on the services involved. If you never do, the money is better spent elsewhere.
 

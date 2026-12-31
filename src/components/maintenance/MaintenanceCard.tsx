@@ -29,7 +29,7 @@ const stateColors: Record<MaintenanceState, { bg: string; border: string }> = {
   scheduled: { bg: "rgba(26,23,20,0.06)", border: "#1a1714" },
   in_progress: { bg: "rgba(232,80,10,0.08)", border: "#e8500a" },
   completed: { bg: "#e8f5ee", border: "#1a7a4a" },
-  cancelled: { bg: "#f5f2eb", border: "#8a8070" },
+  cancelled: { bg: "#f5f2eb", border: "#665d50" },
 };
 
 const stateLabels: Record<MaintenanceState, string> = {
@@ -120,8 +120,8 @@ export default function MaintenanceCard({ maintenance: m, serviceNames, onUpdate
             <div className="flex-1 min-w-0">
               <div className="mb-2">
                 <span
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold uppercase tracking-wider"
-                  style={{ background: colors.border, color: "white" }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold"
+                  style={{ background: m.state === "in_progress" ? "#b83a06" : colors.border, color: "white" }}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-white" />
                   {stateLabels[m.state]}
@@ -138,7 +138,7 @@ export default function MaintenanceCard({ maintenance: m, serviceNames, onUpdate
               >
                 {m.title}
               </h3>
-              <span className="text-xs font-semibold mt-1 block" style={{ color: "#8a8070" }}>
+              <span className="text-xs font-semibold mt-1 block" style={{ color: "#665d50" }}>
                 {formatRange(m.starts_at, m.ends_at)}
               </span>
             </div>
@@ -159,14 +159,14 @@ export default function MaintenanceCard({ maintenance: m, serviceNames, onUpdate
                   onClick={() => onEdit(m)}
                   title="Edit maintenance"
                   className="p-2 rounded-[4px] transition-colors cursor-pointer"
-                  style={{ background: "white", border: "1.5px solid #e4dfd4", color: "#8a8070" }}
+                  style={{ background: "white", border: "1.5px solid #e4dfd4", color: "#665d50" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = "#1a1714";
                     e.currentTarget.style.color = "#1a1714";
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.borderColor = "#e4dfd4";
-                    e.currentTarget.style.color = "#8a8070";
+                    e.currentTarget.style.color = "#665d50";
                   }}
                 >
                   <Pencil size={14} />
@@ -177,14 +177,14 @@ export default function MaintenanceCard({ maintenance: m, serviceNames, onUpdate
                   onClick={() => setConfirm("delete")}
                   title="Delete maintenance"
                   className="p-2 rounded-[4px] transition-colors cursor-pointer"
-                  style={{ background: "white", border: "1.5px solid #e4dfd4", color: "#8a8070" }}
+                  style={{ background: "white", border: "1.5px solid #e4dfd4", color: "#665d50" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = "#d32f2f";
                     e.currentTarget.style.color = "#d32f2f";
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.borderColor = "#e4dfd4";
-                    e.currentTarget.style.color = "#8a8070";
+                    e.currentTarget.style.color = "#665d50";
                   }}
                 >
                   <Trash2 size={14} />
@@ -202,7 +202,7 @@ export default function MaintenanceCard({ maintenance: m, serviceNames, onUpdate
               </p>
             )}
             {linkedNames.length > 0 && (
-              <p className="text-xs font-medium" style={{ color: "#8a8070" }}>
+              <p className="text-xs font-medium" style={{ color: "#665d50" }}>
                 Affected: {linkedNames.join(", ")}
               </p>
             )}
@@ -230,8 +230,8 @@ function ActionButton({
     return (
       <button
         onClick={onClick}
-        className="px-4 py-2 rounded-[4px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-        style={{ background: "white", border: "1.5px solid #e4dfd4", color: "#8a8070" }}
+        className="px-4 py-2 rounded-[4px] text-sm font-bold transition-colors cursor-pointer"
+        style={{ background: "white", border: "1.5px solid #e4dfd4", color: "#665d50" }}
         onMouseEnter={(e) => { e.currentTarget.style.background = "#f5f2eb"; }}
         onMouseLeave={(e) => { e.currentTarget.style.background = "white"; }}
       >
@@ -242,11 +242,11 @@ function ActionButton({
   return (
     <button
       onClick={onClick}
-      className="px-4 py-2 rounded-[4px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+      className="px-4 py-2 rounded-[4px] text-sm font-bold transition-colors cursor-pointer"
       style={{ background: "#1a1714", border: "1.5px solid #1a1714", color: "#f5f2eb" }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.background = "#e8500a";
-        e.currentTarget.style.borderColor = "#e8500a";
+        e.currentTarget.style.background = "#b83a06";
+        e.currentTarget.style.borderColor = "#b83a06";
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.background = "#1a1714";

@@ -15,6 +15,19 @@ function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+// src/lib/outages.ts
+function plural(n, unit) {
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+function formatDowntime(ms) {
+  const minutes = Math.floor(ms / 6e4);
+  if (minutes < 1) return "under a minute";
+  if (minutes < 60) return plural(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  const [big, small] = hours < 24 ? [plural(hours, "hour"), minutes % 60 && plural(minutes % 60, "minute")] : [plural(Math.floor(hours / 24), "day"), hours % 24 && plural(hours % 24, "hour")];
+  return small ? `${big} ${small}` : big;
+}
+
 // src/lib/email.ts
 var resend = null;
 function getResend() {
@@ -31,6 +44,62 @@ function getResend() {
   resend = new Resend(key);
   return resend;
 }
+var MAX_ATTEMPTS = 4;
+var BATCH_SIZE = 100;
+var REQUEST_SPACING_MS = 550;
+var POWERED_BY_URL = "https://statsy.page?utm_source=email&amp;utm_medium=powered_by";
+var nextRequestAt = 0;
+var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function waitForSlot() {
+  const at = Math.max(Date.now(), nextRequestAt);
+  nextRequestAt = at + REQUEST_SPACING_MS;
+  if (at > Date.now()) await sleep(at - Date.now());
+}
+function canRetry(error) {
+  if (error.name.endsWith("quota_exceeded")) return false;
+  const { statusCode } = error;
+  return statusCode === null || statusCode === 429 || statusCode >= 500 || error.name === "concurrent_idempotent_requests";
+}
+async function requestWithRetry(label, request) {
+  const key = crypto.randomUUID();
+  for (let attempt = 1; ; attempt++) {
+    await waitForSlot();
+    const result = await request(key);
+    if (!result.error) return result;
+    if (attempt < MAX_ATTEMPTS && canRetry(result.error)) {
+      const retryAfterMs = Number(result.headers?.["retry-after"]) * 1e3 || 0;
+      await sleep(Math.min(Math.max(retryAfterMs, 500 * 2 ** (attempt - 1)), 5e3));
+      continue;
+    }
+    const message = String(result.error.message).replace(/\S+@\S+/g, "[address]");
+    console.error(`Email failed (${label}): ${result.error.statusCode ?? "no response"} ${result.error.name}: ${message}`);
+    return { ...result, error: { ...result.error, message } };
+  }
+}
+function trySendEmail(label, email) {
+  return requestWithRetry(label, (idempotencyKey) => getResend().emails.send(email, { idempotencyKey }));
+}
+async function sendEmail(label, email) {
+  const result = await trySendEmail(label, email);
+  if (result.error) throw new Error(`Email failed (${label}): ${result.error.name}`);
+  return result;
+}
+async function sendToSubscribers(label, emails) {
+  let failed = 0;
+  for (let i = 0; i < emails.length; i += BATCH_SIZE) {
+    const batch = emails.slice(i, i + BATCH_SIZE);
+    const result = await requestWithRetry(
+      label,
+      (idempotencyKey) => getResend().batch.send(batch, { idempotencyKey, batchValidation: "permissive" })
+    );
+    failed += result.error ? batch.length : result.data.errors?.length ?? 0;
+  }
+  if (failed > 0) console.error(`Email failed (${label}): ${failed} of ${emails.length} recipients`);
+  return { sent: emails.length - failed, failed };
+}
+function subscriberUnsubscribeUrl(token) {
+  return `${process.env.NEXT_PUBLIC_APP_URL}/api/unsubscribe?token=${token}`;
+}
 function statusSender(pageName) {
   const name = pageName.replace(/["\\<>\r\n]/g, "").trim();
   return `"${name} Status" <notifications@statsy.page>`;
@@ -44,8 +113,8 @@ var STATUS_STYLES = {
   },
   degraded: {
     bg: "rgba(232,80,10,0.08)",
-    color: "#e8500a",
-    border: "#e8500a",
+    color: "#b83a06",
+    border: "#b83a06",
     label: "Degraded"
   },
   operational: {
@@ -55,6 +124,9 @@ var STATUS_STYLES = {
     label: "Operational"
   }
 };
+function afterDowntime(ms) {
+  return ms == null ? "" : ` after ${formatDowntime(ms)}`;
+}
 function buildMonitoringAlertHtml({
   pageName: rawPageName,
   pageUrl,
@@ -64,14 +136,25 @@ function buildMonitoringAlertHtml({
   isPro,
   isOwner,
   reason,
-  dashboardUrl
+  dashboardUrl,
+  downtimeMs,
+  inMaintenance,
+  hasOpenIncident
 }) {
   const pageName = escapeHtml(rawPageName);
   const serviceName = escapeHtml(rawServiceName);
   const sc = STATUS_STYLES[newStatus];
   const isDown = newStatus === "outage" || newStatus === "degraded";
-  const headline = isDown ? `${serviceName} is ${sc.label.toLowerCase()}` : `${serviceName} has recovered`;
-  const body = isDown ? isOwner ? `<strong>${serviceName}</strong> on <strong>${pageName}</strong> is reporting <strong>${sc.label}</strong>${reason ? `: ${escapeHtml(reason)}` : ""}. Your status page already shows it. Post an incident to tell your users what's going on.` : `<strong>${serviceName}</strong> on <strong>${pageName}</strong> is reporting <strong>${sc.label}</strong>. We'll email you when it recovers.` : `<strong>${serviceName}</strong> on <strong>${pageName}</strong> is back to <strong>Operational</strong>.`;
+  const word = newStatus === "outage" ? "down" : "slow";
+  const headline = isDown ? `${serviceName} is ${word}` : `${serviceName} has recovered`;
+  const subject = `<strong>${serviceName}</strong> on <strong>${pageName}</strong>`;
+  const ownerNote = inMaintenance ? "This is during scheduled maintenance, so your subscribers weren't emailed." : isDown ? "Your status page already shows it. Post an incident to tell your users what's going on." : "";
+  const incidentNote = !isDown && hasOpenIncident ? "Your status page still has an open incident. Resolve it so visitors know it's over." : "";
+  const body = [
+    isDown ? `${subject} is ${word}${isOwner && reason ? `: ${escapeHtml(reason)}` : ""}.` : `${subject} is back up${afterDowntime(downtimeMs)}.`,
+    ...isOwner ? [ownerNote, incidentNote] : [isDown ? "We'll email you when it recovers." : ""]
+  ].filter(Boolean).join(" ");
+  const primary = isOwner && dashboardUrl ? { url: dashboardUrl, label: isDown ? "Post an incident" : hasOpenIncident ? "Resolve the incident" : "Open dashboard" } : { url: pageUrl, label: "View status page" };
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -104,22 +187,19 @@ function buildMonitoringAlertHtml({
               <p style="margin:0 0 28px;font-size:0.9rem;color:#3d3530;line-height:1.7;">
                 ${body}
               </p>
-              ${dashboardUrl && isDown ? `<a href="${dashboardUrl}"
-                style="display:inline-block;background:#e8500a;color:white;padding:11px 22px;border-radius:4px;font-size:0.85rem;text-decoration:none;font-weight:600;letter-spacing:-0.01em;margin:0 8px 8px 0;">
-                Post an incident \u2192
-              </a>` : ""}
-              <a href="${pageUrl}"
+              <a href="${escapeHtml(primary.url)}"
                 style="display:inline-block;background:#1a1714;color:#f5f2eb;padding:11px 22px;border-radius:4px;font-size:0.85rem;text-decoration:none;font-weight:600;letter-spacing:-0.01em;">
-                View Status Page \u2192
+                ${primary.label} \u2192
               </a>
+              ${isOwner ? `<p style="margin:16px 0 0;font-size:0.85rem;"><a href="${pageUrl}" style="color:#1a1714;text-decoration:underline;">View status page</a></p>` : ""}
             </td>
           </tr>
           <tr>
             <td style="border-top:1px solid #e8e2d9;padding:14px 32px;">
-              <p style="margin:0;font-size:0.75rem;color:#8a8070;line-height:1.6;">
-                ${isOwner ? `Automated monitoring alert from <a href="https://statsy.page" style="color:#e8500a;text-decoration:none;font-weight:600;">Statsy</a>.` : `You're receiving this because you subscribed to updates from <a href="${pageUrl}" style="color:#e8500a;text-decoration:none;font-weight:600;">${pageName}</a>.${unsubscribeUrl ? ` &nbsp;\xB7&nbsp; <a href="${unsubscribeUrl}" style="color:#8a8070;text-decoration:underline;">Unsubscribe</a>` : ""}`}
+              <p style="margin:0;font-size:0.75rem;color:#665d50;line-height:1.6;">
+                ${isOwner ? `Automated monitoring alert from <a href="https://statsy.page" style="color:#b83a06;text-decoration:none;font-weight:600;">Statsy</a>.` : `You're receiving this because you subscribed to updates from <a href="${pageUrl}" style="color:#b83a06;text-decoration:none;font-weight:600;">${pageName}</a>.${unsubscribeUrl ? ` &nbsp;\xB7&nbsp; <a href="${unsubscribeUrl}" style="color:#665d50;text-decoration:underline;">Unsubscribe</a>` : ""}`}
               </p>
-              ${!isPro ? `<p style="margin:8px 0 0;font-size:0.72rem;color:#c4bfb4;">Powered by <a href="https://statsy.page" style="color:#e8500a;text-decoration:none;font-weight:600;">Statsy</a></p>` : ""}
+              ${!isPro ? `<p style="margin:8px 0 0;font-size:0.72rem;color:#665d50;">Powered by <a href="${POWERED_BY_URL}" style="color:#b83a06;text-decoration:none;font-weight:600;">Statsy</a></p>` : ""}
             </td>
           </tr>
         </table>
@@ -135,12 +215,16 @@ async function sendOwnerStatusAlert({
   newStatus,
   pageSlug,
   pageName,
-  reason
+  reason,
+  downtimeMs,
+  inMaintenance,
+  hasOpenIncident
 }) {
   const pageUrl = `https://${pageSlug}.statsy.page`;
   const sc = STATUS_STYLES[newStatus];
-  const subject = newStatus === "operational" ? `\u2713 Recovered: ${serviceName} is back up` : `\u26A0 ${sc.label}: ${serviceName} on ${pageName}`;
-  return getResend().emails.send({
+  const subject = newStatus === "operational" ? `\u2713 Recovered: ${serviceName} is back up${afterDowntime(downtimeMs)}` : `\u26A0 ${sc.label}: ${serviceName} on ${pageName}${inMaintenance ? " (during maintenance)" : ""}`;
+  const dashboardUrl = `https://statsy.page/dashboard/${pageSlug}`;
+  return sendEmail("owner alert", {
     from: "Statsy Monitoring <noreply@statsy.page>",
     to,
     subject,
@@ -152,7 +236,10 @@ async function sendOwnerStatusAlert({
       isPro: true,
       isOwner: true,
       reason,
-      dashboardUrl: `https://statsy.page/dashboard/${pageSlug}?incident=${encodeURIComponent(serviceName)}`
+      downtimeMs,
+      inMaintenance,
+      hasOpenIncident,
+      dashboardUrl: newStatus === "operational" ? dashboardUrl : `${dashboardUrl}?incident=${encodeURIComponent(serviceName)}${newStatus === "degraded" ? "&state=slow" : ""}`
     })
   });
 }
@@ -162,37 +249,27 @@ async function sendSubscriberStatusChangeAlert({
   newStatus,
   pageSlug,
   pageName,
-  isPro
+  isPro,
+  downtimeMs
 }) {
   const pageUrl = `https://${pageSlug}.statsy.page`;
   const sc = STATUS_STYLES[newStatus];
-  const subject = newStatus === "operational" ? `\u2713 Recovered: ${serviceName} is back up \xB7 ${pageName}` : `\u26A0 ${sc.label}: ${serviceName} \xB7 ${pageName}`;
-  const results = await Promise.allSettled(
-    subscribers.map(({ email, token }) => {
-      const unsubscribeUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/unsubscribe?token=${token}`;
-      return getResend().emails.send({
-        from: statusSender(pageName),
-        to: email,
-        subject,
-        html: buildMonitoringAlertHtml({
-          pageName,
-          pageUrl,
-          serviceName,
-          newStatus,
-          unsubscribeUrl,
-          isPro,
-          isOwner: false
-        })
-      });
+  const subject = newStatus === "operational" ? `\u2713 Recovered: ${serviceName} is back up${afterDowntime(downtimeMs)} \xB7 ${pageName}` : `\u26A0 ${sc.label}: ${serviceName} \xB7 ${pageName}`;
+  return sendToSubscribers("subscriber alert", subscribers.map(({ email, token }) => ({
+    from: statusSender(pageName),
+    to: email,
+    subject,
+    html: buildMonitoringAlertHtml({
+      pageName,
+      pageUrl,
+      serviceName,
+      newStatus,
+      unsubscribeUrl: subscriberUnsubscribeUrl(token),
+      isPro,
+      isOwner: false,
+      downtimeMs
     })
-  );
-  results.forEach((r, i) => {
-    if (r.status === "rejected")
-      console.error(
-        `Failed to send alert to ${subscribers[i].email}:`,
-        r.reason
-      );
-  });
+  })));
 }
 function buildMaintenanceHtml(p) {
   const accent = "#1a1714";
@@ -202,15 +279,15 @@ function buildMaintenanceHtml(p) {
       <div style="background:rgba(26,23,20,0.04);border-bottom:2px solid ${accent};padding:16px 20px;">
         <span style="display:inline-block;background:${accent};color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:5px 10px;border-radius:4px;">${p.heading}</span>
         <h2 style="margin:12px 0 4px;font-size:20px;">${p.title}</h2>
-        <p style="margin:0;color:#8a8070;font-weight:600;font-size:13px;">${p.whenLabel}</p>
+        <p style="margin:0;color:#665d50;font-weight:600;font-size:13px;">${p.whenLabel}</p>
       </div>
       <div style="padding:20px;">
         <p style="margin:0 0 16px;line-height:1.6;white-space:pre-wrap;">${p.message}</p>
         <a href="${p.pageUrl}" style="display:inline-block;background:#1a1714;color:#f5f2eb;text-decoration:none;font-weight:700;font-size:13px;padding:10px 16px;border-radius:4px;">View status page</a>
       </div>
     </div>
-    <p style="margin:16px 0 0;font-size:11px;color:#8a8070;text-align:center;">
-      ${p.pageName} status updates \xB7 <a href="${p.unsubscribeUrl}" style="color:#8a8070;">Unsubscribe</a>
+    <p style="margin:16px 0 0;font-size:11px;color:#665d50;text-align:center;">
+      ${p.pageName} status updates \xB7 <a href="${p.unsubscribeUrl}" style="color:#665d50;">Unsubscribe</a>
     </p>
   </div>`;
 }
@@ -244,35 +321,20 @@ async function sendMaintenanceEmail({
   whenLabel,
   unsubscribeTokens
 }, heading, subject) {
-  const results = await Promise.allSettled(
-    to.map((email) => {
-      const token = unsubscribeTokens[email];
-      const unsubscribeUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/unsubscribe?token=${token}`;
-      const pageUrl = `https://${pageSlug}.statsy.page`;
-      return getResend().emails.send({
-        from: statusSender(pageName),
-        to: email,
-        subject,
-        html: buildMaintenanceHtml({
-          pageName: escapeHtml(pageName),
-          pageUrl,
-          title: escapeHtml(title),
-          message: escapeHtml(message),
-          whenLabel,
-          heading,
-          unsubscribeUrl
-        })
-      });
+  return sendToSubscribers("maintenance", to.map((email) => ({
+    from: statusSender(pageName),
+    to: email,
+    subject,
+    html: buildMaintenanceHtml({
+      pageName: escapeHtml(pageName),
+      pageUrl: `https://${pageSlug}.statsy.page`,
+      title: escapeHtml(title),
+      message: escapeHtml(message),
+      whenLabel,
+      heading,
+      unsubscribeUrl: subscriberUnsubscribeUrl(unsubscribeTokens[email])
     })
-  );
-  results.forEach((result, i) => {
-    if (result.status === "rejected") {
-      console.error(
-        `Failed to send maintenance email to ${to[i]}:`,
-        result.reason
-      );
-    }
-  });
+  })));
 }
 
 // src/lib/plan-shared.ts
@@ -292,6 +354,18 @@ var PLAN_LIMITS = {
     activeMaintenance: null
   }
 };
+var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
+function graceEndsAt(periodEnd) {
+  return new Date(new Date(periodEnd).getTime() + GRACE_MS);
+}
+function resolvePlan(sub, now = /* @__PURE__ */ new Date()) {
+  if (!sub) return "free";
+  if (sub.status === "active" || sub.status === "trialing") return sub.plan === "pro" ? "pro" : "free";
+  if (!sub.current_period_end) return "free";
+  if (sub.status === "cancelled") return now < new Date(sub.current_period_end) ? "pro" : "free";
+  if (sub.status === "past_due") return now < graceEndsAt(sub.current_period_end) ? "pro" : "free";
+  return "free";
+}
 
 // src/lib/maintenance.ts
 function computeTransition(row, now) {
@@ -335,12 +409,10 @@ async function notifyMaintenance(serviceClient, opts) {
     whenLabel: formatWindowRange(opts.startsAt, opts.endsAt),
     unsubscribeTokens
   };
-  if (opts.kind === "scheduled") await sendMaintenanceScheduled(payload);
-  else if (opts.kind === "cancelled") await sendMaintenanceCancelled(payload);
-  else await sendMaintenanceCompleted(payload);
-  return to.length;
+  const send = opts.kind === "scheduled" ? sendMaintenanceScheduled : opts.kind === "cancelled" ? sendMaintenanceCancelled : sendMaintenanceCompleted;
+  return (await send(payload)).sent;
 }
-async function processMaintenanceTransitions(serviceClient) {
+async function processMaintenanceTransitions(serviceClient, sendLater) {
   const now = /* @__PURE__ */ new Date();
   const { data: rows } = await serviceClient.from("maintenance_windows").select(
     "id, status_page_id, title, description, starts_at, ends_at, state, started_at, completed_at, notified_scheduled, notified_completed"
@@ -359,21 +431,23 @@ async function processMaintenanceTransitions(serviceClient) {
       }
       started++;
     } else if (action.type === "to_completed") {
-      const { error } = await serviceClient.from("maintenance_windows").update({
+      const { data: changed, error } = await serviceClient.from("maintenance_windows").update({
         state: "completed",
         started_at: row.started_at ?? row.starts_at,
         completed_at: now.toISOString(),
         notified_completed: true
-      }).eq("id", row.id);
+      }).eq("id", row.id).eq("state", row.state).select("id");
       if (error) {
         console.error("maintenance completion update error:", error);
         continue;
       }
+      if (!changed?.length) continue;
       completed++;
       if (!row.notified_completed) {
-        try {
-          const { data: page } = await serviceClient.from("status_pages").select("slug, name").eq("id", row.status_page_id).single();
-          if (page) {
+        const send = async () => {
+          try {
+            const { data: page } = await serviceClient.from("status_pages").select("slug, name").eq("id", row.status_page_id).single();
+            if (!page) return;
             emailed += await notifyMaintenance(serviceClient, {
               kind: "completed",
               statusPageId: row.status_page_id,
@@ -384,10 +458,12 @@ async function processMaintenanceTransitions(serviceClient) {
               startsAt: row.starts_at,
               endsAt: row.ends_at
             });
+          } catch (e) {
+            console.error("maintenance completion email error:", e);
           }
-        } catch (e) {
-          console.error("maintenance completion email error:", e);
-        }
+        };
+        if (sendLater) sendLater.push(send);
+        else await send();
       }
     }
   }
@@ -425,21 +501,31 @@ function isTransientDbError(error) {
 
 // src/lib/monitoring/probe.ts
 var PING_TIMEOUT_MS = 5e3;
+var MAX_REDIRECTS = 5;
+var PRIVATE_IPV4 = [
+  /^127\./,
+  /^10\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
+  /^0\./
+];
 function isPrivateIp(ip) {
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) ip = mapped[1];
-  if (ip === "::1" || ip === "::" || ip === "0:0:0:0:0:0:0:1") return true;
-  return [
-    /^127\./,
-    /^10\./,
-    /^172\.(1[6-9]|2\d|3[01])\./,
-    /^192\.168\./,
-    /^169\.254\./,
-    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-    /^0\./,
-    /^f[cd][0-9a-f]{2}:/i,
-    /^fe[89ab][0-9a-f]:/i
-  ].some((re) => re.test(ip));
+  if (!ip.includes(":")) return PRIVATE_IPV4.some((re) => re.test(ip));
+  let v6;
+  try {
+    v6 = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  } catch {
+    return true;
+  }
+  if (v6 === "::1" || v6 === "::") return true;
+  const embedded = v6.match(/^(?:::ffff:|::|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (embedded) {
+    const [high, low] = embedded.slice(1).map((part) => parseInt(part, 16));
+    return isPrivateIp([high >> 8, high & 255, low >> 8, low & 255].join("."));
+  }
+  return /^f[cd][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
 }
 function ipLiteral(hostname) {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return hostname;
@@ -456,53 +542,91 @@ async function checkUrl(urlStr, lookupHost2) {
   if (url.protocol !== "http:" && url.protocol !== "https:") return "blocked";
   const literal = ipLiteral(url.hostname);
   if (literal) return isPrivateIp(literal) ? "blocked" : "safe";
-  try {
-    let address;
-    try {
-      address = await lookupHost2(url.hostname, 4);
-    } catch {
-      address = await lookupHost2(url.hostname, 6);
-    }
-    return isPrivateIp(address) ? "blocked" : "safe";
-  } catch {
-    return "unresolvable";
-  }
+  const lookups = await Promise.allSettled([lookupHost2(url.hostname, 4), lookupHost2(url.hostname, 6)]);
+  const addresses = lookups.flatMap((l) => l.status === "fulfilled" ? l.value : []);
+  if (addresses.length === 0) return "unresolvable";
+  return addresses.some(isPrivateIp) ? "blocked" : "safe";
 }
 async function probeUrl(monitorUrl, lookupHost2, ping = fetch) {
   const start = Date.now();
-  const urlCheck = await checkUrl(monitorUrl, lookupHost2);
-  if (urlCheck === "blocked") {
-    return { outcome: "blocked", statusCode: null, responseTimeMs: null, reason: "private address" };
-  }
-  if (urlCheck === "unresolvable") {
-    return { outcome: "down", statusCode: null, responseTimeMs: Date.now() - start, reason: "domain not found" };
-  }
+  const down = (reason, statusCode = null) => ({
+    outcome: "down",
+    statusCode,
+    responseTimeMs: Date.now() - start,
+    reason
+  });
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), PING_TIMEOUT_MS);
+  const timedOut = new Promise((_, reject) => {
+    controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+  });
+  timedOut.catch(() => {
+  });
+  let url = monitorUrl;
+  const cookies = /* @__PURE__ */ new Map();
   try {
-    const res = await ping(monitorUrl, { method: "GET", signal: controller.signal, redirect: "manual" });
-    const responseTimeMs = Date.now() - start;
-    void res.body?.cancel().catch(() => {
-    });
-    const isUp = res.ok || res.status >= 300 && res.status < 400 || res.status === 401 || res.status === 403;
-    return {
-      outcome: isUp ? "up" : "down",
-      statusCode: res.status,
-      responseTimeMs,
-      reason: isUp ? null : `HTTP ${res.status}`
-    };
+    for (let redirects = 0; ; redirects++) {
+      const urlCheck = await Promise.race([checkUrl(url, lookupHost2), timedOut]);
+      if (urlCheck === "blocked") {
+        return redirects > 0 ? down("redirects to a private or unsupported address") : { outcome: "blocked", statusCode: null, responseTimeMs: null, reason: "private address" };
+      }
+      if (urlCheck === "unresolvable") return down("domain not found");
+      const res = await ping(url, {
+        method: "GET",
+        signal: controller.signal,
+        redirect: "manual",
+        ...cookies.size > 0 ? { headers: { Cookie: [...cookies.values()].join("; ") } } : {}
+      });
+      void res.body?.cancel().catch(() => {
+      });
+      const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (location) {
+        if (redirects === MAX_REDIRECTS) return down("too many redirects", res.status);
+        if (!URL.canParse(location, url)) return down("invalid redirect", res.status);
+        const next = new URL(location, url);
+        if (next.origin !== new URL(url).origin) cookies.clear();
+        else for (const cookie of res.headers.getSetCookie()) cookies.set(cookie.split("=")[0], cookie.split(";")[0]);
+        url = next.href;
+        continue;
+      }
+      const isUp = res.status < 400 || res.status === 401 || res.status === 403;
+      return isUp ? { outcome: "up", statusCode: res.status, responseTimeMs: Date.now() - start, reason: null } : down(`HTTP ${res.status}`, res.status);
+    }
   } catch (err) {
-    const timedOut = err instanceof Error && err.name === "AbortError";
-    if (!timedOut) console.error("probe fetch error:", err);
-    return {
-      outcome: "down",
-      statusCode: null,
-      responseTimeMs: Date.now() - start,
-      reason: timedOut ? "no response within 5 seconds" : "connection failed"
-    };
+    if (controller.signal.aborted) return down("no response within 5 seconds");
+    console.error("probe fetch error:", err);
+    return down("connection failed");
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+// src/lib/monitoring/outage-log.ts
+function report(action, error) {
+  const missingTable = ["PGRST205", "PGRST200", "42P01"].includes(error?.code ?? "");
+  if (error && !missingTable) console.error(`outage log ${action} error:`, error);
+}
+async function openOutage(supabase, outage) {
+  const { error } = await supabase.from("service_outages").insert(outage);
+  if (error?.code !== "23505") report("open", error);
+  return !error;
+}
+async function closeOutage(supabase, serviceId, endedAt) {
+  const { data, error } = await supabase.from("service_outages").update({ ended_at: endedAt }).eq("service_id", serviceId).is("ended_at", null).select("started_at");
+  if (error) {
+    report("close", error);
+    return void 0;
+  }
+  return data?.[0]?.started_at ?? null;
+}
+async function closeStaleOutages(supabase, endedAt) {
+  const { data, error } = await supabase.from("service_outages").select("id, services!inner(status, monitor_url)").is("ended_at", null);
+  if (error) return report("cleanup", error);
+  const open = data;
+  const stale = open.filter((o) => o.services.status !== "outage" || !o.services.monitor_url).map((o) => o.id);
+  if (stale.length === 0) return;
+  const { error: closeError } = await supabase.from("service_outages").update({ ended_at: endedAt }).in("id", stale);
+  report("cleanup", closeError);
 }
 
 // src/lib/monitoring/webhooks.ts
@@ -546,6 +670,9 @@ async function getWebhooks(supabase, pageIds) {
 var DEFAULT_DEGRADED_THRESHOLD_MS = 3e3;
 var CONSECUTIVE_FAILURE_THRESHOLD = 2;
 var CONSECUTIVE_SLOW_THRESHOLD = 2;
+var SCHEDULE_MARGIN_MS = 3e4;
+var RECHECK_MS = 6e4;
+var DAY_MS = 24 * 60 * 60 * 1e3;
 var CHECK_CONCURRENCY = 10;
 var SUBSCRIBER_LIMIT = 500;
 var DISPLAY_REFRESH_MS = 15 * 60 * 1e3;
@@ -559,22 +686,130 @@ async function runWithConcurrency(items, concurrency, fn) {
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
 }
-function resolvePlan(sub) {
-  if (!sub) return "free";
-  if (sub.plan === "pro" && (sub.status === "active" || sub.status === "trialing")) return "pro";
-  if (sub.status === "cancelled" && sub.current_period_end && /* @__PURE__ */ new Date() < new Date(sub.current_period_end)) return "pro";
-  return "free";
-}
 function getIntervalMs(plan, checkIntervalMinutes) {
   return plan === "pro" ? Math.max(1, checkIntervalMinutes ?? 1) * 6e4 : 5 * 6e4;
 }
-async function runChecks(supabase, { lookupHost: lookupHost2, fetch: ping = fetch }) {
+async function getMaintenance(supabase, now) {
+  const { data, error } = await supabase.from("maintenance_windows").select("state, maintenance_window_services(service_id)").or(`state.eq.in_progress,and(state.eq.completed,completed_at.gte.${new Date(now - DAY_MS).toISOString()})`);
+  const active = /* @__PURE__ */ new Set();
+  const ended = /* @__PURE__ */ new Set();
+  for (const w of data ?? []) {
+    for (const { service_id } of w.maintenance_window_services ?? []) (w.state === "in_progress" ? active : ended).add(service_id);
+  }
+  return { active, ended, error };
+}
+async function getSubscribers(supabase, pageId) {
+  const all = [];
+  while (true) {
+    const { data, error } = await supabase.from("subscribers").select("email, token").eq("status_page_id", pageId).order("email").range(all.length, all.length + SUBSCRIBER_LIMIT - 1);
+    if (error) console.error("run-checks subscriber lookup error:", error);
+    all.push(...data ?? []);
+    if (!data || data.length < SUBSCRIBER_LIMIT) return all;
+  }
+}
+function chatMessage(task, page, hasOpenIncident) {
+  const dashboard = `https://statsy.page/dashboard/${page.slug}`;
+  const lines = task.newStatus === "operational" ? [`\u2705 ${task.serviceName} is back up${task.downtimeMs === null ? "" : ` after ${formatDowntime(task.downtimeMs)}`}`] : [`${task.newStatus === "outage" ? "\u{1F534}" : "\u{1F7E0}"} ${task.serviceName}: ${task.newStatus}${task.reason ? ` (${task.reason})` : ""}`];
+  if (task.inMaintenance) lines.push("This is during scheduled maintenance. Subscribers weren't emailed.");
+  if (hasOpenIncident) lines.push("Your status page still has an open incident. Resolve it from the dashboard.");
+  lines.push(`Dashboard: ${dashboard}`, `${page.name}: https://${page.slug}.statsy.page`);
+  return lines.join("\n");
+}
+async function logFailures(sends) {
+  const results = await Promise.allSettled(sends);
+  const failed = results.filter((r) => r.status === "rejected");
+  if (failed.length > 0) {
+    console.error(`${failed.length}/${results.length} alert sends failed:`, failed.map((f) => f.reason));
+  }
+}
+async function sendAlerts(supabase, tasks) {
+  const ownerIds = [...new Set(tasks.map((t) => t.ownerId))];
+  const ownerResults = await Promise.allSettled(
+    ownerIds.map((uid) => supabase.auth.admin.getUserById(uid))
+  );
+  const ownerEmailMap = /* @__PURE__ */ new Map();
+  ownerResults.forEach((result, i) => {
+    const lookupError = result.status === "rejected" ? result.reason : result.value.error;
+    if (lookupError) {
+      console.error(`run-checks owner lookup error for user ${ownerIds[i]}:`, lookupError);
+    }
+    const email = result.status === "fulfilled" ? result.value.data.user?.email : void 0;
+    if (email) ownerEmailMap.set(ownerIds[i], email);
+  });
+  const pageIds = [...new Set(tasks.map((t) => t.statusPageId))];
+  const [{ data: pages, error: pagesError }, webhooks, { data: openIncidents }] = await Promise.all([
+    supabase.from("status_pages").select("id, name, slug, user_id").in("id", pageIds),
+    getWebhooks(supabase, pageIds),
+    supabase.from("incidents").select("status_page_id").in("status_page_id", pageIds).neq("status", "resolved")
+  ]);
+  if (pagesError) console.error("run-checks alert page lookup error:", pagesError);
+  const pageMap = new Map(pages?.map((p) => [p.id, p]) ?? []);
+  const pagesWithIncident = new Set((openIncidents ?? []).map((i) => i.status_page_id));
+  const subscriberPageIds = [...new Set(tasks.filter((t) => t.notifySubscribers).map((t) => t.statusPageId))];
+  const subscribersLoading = Promise.all(
+    subscriberPageIds.map(async (id) => [id, await getSubscribers(supabase, id)])
+  );
+  const ownerSends = [];
+  for (const task of tasks) {
+    const page = pageMap.get(task.statusPageId);
+    if (!page) continue;
+    const hasOpenIncident = task.newStatus === "operational" && pagesWithIncident.has(page.id);
+    const ownerEmail = ownerEmailMap.get(task.ownerId);
+    if (ownerEmail) {
+      ownerSends.push(sendOwnerStatusAlert({
+        to: ownerEmail,
+        serviceName: task.serviceName,
+        newStatus: task.newStatus,
+        pageSlug: page.slug,
+        pageName: page.name,
+        reason: task.reason,
+        downtimeMs: task.downtimeMs,
+        inMaintenance: task.inMaintenance,
+        hasOpenIncident
+      }));
+    }
+    const webhookUrl = webhooks.get(task.statusPageId);
+    if (webhookUrl) {
+      ownerSends.push(
+        postToWebhook(webhookUrl, chatMessage(task, page, hasOpenIncident)).then((ok) => {
+          if (!ok) throw new Error("chat webhook failed");
+        })
+      );
+    }
+  }
+  const [subscribers] = await Promise.all([subscribersLoading, logFailures(ownerSends)]);
+  const subscriberMap = new Map(subscribers);
+  await logFailures(tasks.map(async (task) => {
+    const page = pageMap.get(task.statusPageId);
+    const list = task.notifySubscribers ? subscriberMap.get(task.statusPageId) ?? [] : [];
+    if (!page || list.length === 0) return;
+    await sendSubscriberStatusChangeAlert({
+      subscribers: list,
+      serviceName: task.serviceName,
+      newStatus: task.newStatus,
+      pageSlug: page.slug,
+      pageName: page.name,
+      isPro: task.isPro,
+      downtimeMs: task.downtimeMs
+    });
+  }));
+}
+async function runChecks(supabase, deps) {
+  const startedAt = Date.now();
+  const maintenanceEmails = [];
   try {
-    await processMaintenanceTransitions(supabase);
+    await processMaintenanceTransitions(supabase, maintenanceEmails);
   } catch (e) {
     console.error("maintenance transition error:", e);
   }
-  const runAt = (/* @__PURE__ */ new Date()).toISOString();
+  try {
+    return await checkDueServices(supabase, deps, startedAt);
+  } finally {
+    for (const send of maintenanceEmails) await send();
+  }
+}
+async function checkDueServices(supabase, { lookupHost: lookupHost2, fetch: ping = fetch }, startedAt) {
+  const runAt = new Date(startedAt).toISOString();
   const { data: dueServices, error } = await supabase.from("service_monitoring_view").select("id, name, user_id, status_page_id, monitor_url, last_checked_at, next_check_at, check_interval_minutes, degraded_threshold_ms, status, consecutive_failures, consecutive_slow_responses").or(`next_check_at.is.null,next_check_at.lte.${runAt}`);
   if (error || !dueServices) {
     console.error("run-checks fetch error:", error);
@@ -586,6 +821,11 @@ async function runChecks(supabase, { lookupHost: lookupHost2, fetch: ping = fetc
   if (isTransientDbError(subscriptionsResult.error)) {
     console.error("run-checks plan lookup error:", subscriptionsResult.error);
     return { status: 503, body: { error: "Failed to fetch plans" } };
+  }
+  const maintenance = await getMaintenance(supabase, startedAt);
+  if (isTransientDbError(maintenance.error)) {
+    console.error("run-checks maintenance lookup error:", maintenance.error);
+    return { status: 503, body: { error: "Failed to fetch maintenance" } };
   }
   const planMap = /* @__PURE__ */ new Map();
   for (const userId of userIds) {
@@ -618,13 +858,13 @@ async function runChecks(supabase, { lookupHost: lookupHost2, fetch: ping = fetc
   await runWithConcurrency(dueServices, CHECK_CONCURRENCY, async (service) => {
     const plan = planMap.get(service.user_id) ?? "free";
     const intervalMs = getIntervalMs(plan, service.check_interval_minutes);
-    const nextCheckAt = new Date(Date.now() + intervalMs).toISOString();
+    const nextRunAfter = (ms) => new Date(startedAt + ms - SCHEDULE_MARGIN_MS).toISOString();
     const lastWrite = service.last_checked_at ? Date.now() - new Date(service.last_checked_at).getTime() : Infinity;
     const probe = await probeUrl(service.monitor_url, lookupHost2, ping);
     if (probe.outcome === "blocked") {
       stateUpdates.push({
         service_id: service.id,
-        next_check_at: nextCheckAt,
+        next_check_at: nextRunAfter(intervalMs),
         last_status_code: null,
         consecutive_failures: service.consecutive_failures,
         consecutive_slow_responses: service.consecutive_slow_responses
@@ -636,38 +876,70 @@ async function runChecks(supabase, { lookupHost: lookupHost2, fetch: ping = fetc
     }
     const { statusCode, responseTimeMs } = probe;
     const pingFailed = probe.outcome === "down";
-    checkResults.push({ service_id: service.id, failed: pingFailed, response_time_ms: responseTimeMs });
+    const inMaintenance = maintenance.active.has(service.id);
+    if (!inMaintenance) {
+      checkResults.push({ service_id: service.id, failed: pingFailed, response_time_ms: responseTimeMs });
+    }
     const degradedThresholdMs = service.degraded_threshold_ms ?? DEFAULT_DEGRADED_THRESHOLD_MS;
     let newConsecutiveFailures;
     let newConsecutiveSlowResponses;
     let newStatus;
+    let needsRecheck = false;
     if (pingFailed) {
       newConsecutiveFailures = (service.consecutive_failures ?? 0) + 1;
       newConsecutiveSlowResponses = 0;
       newStatus = newConsecutiveFailures >= CONSECUTIVE_FAILURE_THRESHOLD ? "outage" : service.status;
+      needsRecheck = newConsecutiveFailures < CONSECUTIVE_FAILURE_THRESHOLD;
     } else {
       newConsecutiveFailures = 0;
       const isSlow = (responseTimeMs ?? 0) >= degradedThresholdMs;
       newConsecutiveSlowResponses = isSlow ? (service.consecutive_slow_responses ?? 0) + 1 : 0;
-      if (isSlow && newConsecutiveSlowResponses >= CONSECUTIVE_SLOW_THRESHOLD) {
+      if (service.status === "outage" && (service.consecutive_failures ?? 0) > 0) {
+        newStatus = "outage";
+        needsRecheck = true;
+      } else if (isSlow && newConsecutiveSlowResponses >= CONSECUTIVE_SLOW_THRESHOLD) {
         newStatus = "degraded";
-      } else if (!isSlow) {
+      } else if (!isSlow || service.status === "outage") {
         newStatus = "operational";
       } else {
         newStatus = service.status;
       }
     }
+    const nextCheckAt = nextRunAfter(needsRecheck ? RECHECK_MS : intervalMs);
     const statusChanged = newStatus !== service.status;
     if (statusChanged) {
-      const { error: statusError } = await supabase.from("services").update({
+      const { data: changed, error: statusError } = await supabase.from("services").update({
         status: newStatus,
         last_checked_at: runAt,
         response_time_ms: responseTimeMs
-      }).eq("id", service.id);
+      }).eq("id", service.id).eq("status", service.status).select("id");
       if (statusError) {
         console.error(`run-checks status update error for service ${service.id}:`, statusError);
         return;
       }
+      if (!changed?.length) return;
+    }
+    let downtimeMs = null;
+    let notifySubscribers = !inMaintenance;
+    let outlastedMaintenance = false;
+    if (newStatus === "outage" && pingFailed && !inMaintenance) {
+      const mayOutlast = !statusChanged && !needsRecheck && maintenance.ended.has(service.id);
+      if (statusChanged || mayOutlast) {
+        const opened = await openOutage(supabase, {
+          service_id: service.id,
+          status_page_id: service.status_page_id,
+          started_at: runAt,
+          reason: probe.reason
+        });
+        outlastedMaintenance = mayOutlast && opened;
+      }
+    } else if (statusChanged && service.status === "outage") {
+      const outageStart = await closeOutage(supabase, service.id, runAt);
+      if (outageStart) {
+        downtimeMs = startedAt - new Date(outageStart).getTime();
+        notifySubscribers = true;
+      }
+      if (outageStart === null && maintenance.ended.has(service.id)) notifySubscribers = false;
     }
     const countersChanged = newConsecutiveFailures !== (service.consecutive_failures ?? 0) || newConsecutiveSlowResponses !== (service.consecutive_slow_responses ?? 0);
     if (countersChanged || statusChanged || service.next_check_at === null) {
@@ -687,14 +959,17 @@ async function runChecks(supabase, { lookupHost: lookupHost2, fetch: ping = fetc
         response_time_ms: responseTimeMs
       }).eq("id", service.id);
     }
-    if (statusChanged && !overLimitServiceIds.has(service.id)) {
+    if ((statusChanged || outlastedMaintenance) && !overLimitServiceIds.has(service.id)) {
       notificationTasks.push({
         serviceName: service.name,
         statusPageId: service.status_page_id,
         newStatus,
         isPro: plan === "pro",
         ownerId: service.user_id,
-        reason: probe.reason
+        reason: probe.reason,
+        downtimeMs,
+        inMaintenance: inMaintenance && !notifySubscribers,
+        notifySubscribers
       });
     }
   });
@@ -710,75 +985,8 @@ async function runChecks(supabase, { lookupHost: lookupHost2, fetch: ping = fetc
     const { error: statsError } = await supabase.rpc("record_service_checks", { results: checkResults });
     if (statsError && statsError.code !== "PGRST202") console.error("run-checks stats error:", statsError);
   }
-  const emailPromises = [];
-  if (notificationTasks.length > 0) {
-    const ownerIds = [...new Set(notificationTasks.map((t) => t.ownerId))];
-    const ownerResults = await Promise.allSettled(
-      ownerIds.map((uid) => supabase.auth.admin.getUserById(uid))
-    );
-    const ownerEmailMap = /* @__PURE__ */ new Map();
-    ownerResults.forEach((result, i) => {
-      const lookupError = result.status === "rejected" ? result.reason : result.value.error;
-      if (lookupError) {
-        console.error(`run-checks owner lookup error for user ${ownerIds[i]}:`, lookupError);
-      }
-      const email = result.status === "fulfilled" ? result.value.data.user?.email : void 0;
-      if (email) ownerEmailMap.set(ownerIds[i], email);
-    });
-    const changedPageIds = [...new Set(notificationTasks.map((t) => t.statusPageId))];
-    const { data: pages, error: pagesError } = await supabase.from("status_pages").select("id, name, slug, user_id").in("id", changedPageIds);
-    if (pagesError) console.error("run-checks alert page lookup error:", pagesError);
-    const pageMap = new Map(pages?.map((p) => [p.id, p]) ?? []);
-    const webhooks = await getWebhooks(supabase, changedPageIds);
-    for (const task of notificationTasks) {
-      const page = pageMap.get(task.statusPageId);
-      if (!page) continue;
-      const ownerEmail = ownerEmailMap.get(task.ownerId);
-      if (ownerEmail) {
-        emailPromises.push(sendOwnerStatusAlert({
-          to: ownerEmail,
-          serviceName: task.serviceName,
-          newStatus: task.newStatus,
-          pageSlug: page.slug,
-          pageName: page.name,
-          reason: task.reason
-        }));
-      }
-      const webhookUrl = webhooks.get(task.statusPageId);
-      if (webhookUrl) {
-        const headline = task.newStatus === "operational" ? `\u2705 ${task.serviceName} has recovered` : `${task.newStatus === "outage" ? "\u{1F534}" : "\u{1F7E0}"} ${task.serviceName}: ${task.newStatus}${task.reason ? ` (${task.reason})` : ""}`;
-        emailPromises.push(
-          postToWebhook(webhookUrl, `${headline}
-${page.name}: https://${page.slug}.statsy.page`).then((ok) => {
-            if (!ok) throw new Error("chat webhook failed");
-          })
-        );
-      }
-      let offset = 0;
-      while (true) {
-        const { data: subscribers, error: subscribersError } = await supabase.from("subscribers").select("email, token").eq("status_page_id", task.statusPageId).range(offset, offset + SUBSCRIBER_LIMIT - 1);
-        if (subscribersError) console.error("run-checks subscriber lookup error:", subscribersError);
-        if (!subscribers || subscribers.length === 0) break;
-        emailPromises.push(sendSubscriberStatusChangeAlert({
-          subscribers,
-          serviceName: task.serviceName,
-          newStatus: task.newStatus,
-          pageSlug: page.slug,
-          pageName: page.name,
-          isPro: task.isPro
-        }));
-        if (subscribers.length < SUBSCRIBER_LIMIT) break;
-        offset += SUBSCRIBER_LIMIT;
-      }
-    }
-  }
-  if (emailPromises.length > 0) {
-    const results = await Promise.allSettled(emailPromises);
-    const failed = results.filter((r) => r.status === "rejected");
-    if (failed.length > 0) {
-      console.error(`${failed.length}/${results.length} alert sends failed:`, failed.map((f) => f.reason));
-    }
-  }
+  await closeStaleOutages(supabase, runAt);
+  if (notificationTasks.length > 0) await sendAlerts(supabase, notificationTasks);
   return { status: 200, body: { checked: dueServices.length } };
 }
 
@@ -795,10 +1003,8 @@ function serviceRoleKey() {
     return void 0;
   }
 }
-async function lookupHost(hostname, family) {
-  const [address] = await Deno.resolveDns(hostname, family === 4 ? "A" : "AAAA");
-  if (!address) throw new Error(`No ${family === 4 ? "A" : "AAAA"} record for ${hostname}`);
-  return address;
+function lookupHost(hostname, family) {
+  return Deno.resolveDns(hostname, family === 4 ? "A" : "AAAA");
 }
 Deno.serve(async (req) => {
   const secret = Deno.env.get("CRON_SECRET");

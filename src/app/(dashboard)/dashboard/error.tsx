@@ -20,7 +20,7 @@ export default function DashboardError({
             border: "2px solid #e8500a",
           }}
         >
-          <AlertTriangle size={28} strokeWidth={2.5} style={{ color: "#e8500a" }} />
+          <AlertTriangle size={28} strokeWidth={2.5} style={{ color: "#b83a06" }} />
         </div>
 
         <h1
@@ -39,14 +39,14 @@ export default function DashboardError({
 
         <p
           className="mb-8 mx-auto text-base"
-          style={{ color: "#8a8070", lineHeight: 1.65, maxWidth: "30ch" }}
+          style={{ color: "#665d50", lineHeight: 1.65, maxWidth: "30ch" }}
         >
           An unexpected error occurred. Your data is safe.
         </p>
 
         <button
           onClick={reset}
-          className="w-full h-12 rounded-[4px] text-sm font-bold cursor-pointer transition-colors duration-150 bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#e8500a] hover:border-[#e8500a]"
+          className="w-full h-12 rounded-[4px] text-sm font-bold cursor-pointer transition-colors duration-150 bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#b83a06] hover:border-[#b83a06]"
           style={{ boxShadow: "3px 3px 0 #1a1714" }}
         >
           Try again
@@ -54,7 +54,7 @@ export default function DashboardError({
 
         <Link
           href="/"
-          className="inline-block mt-4 text-sm font-semibold no-underline text-[#8a8070] hover:text-[#1a1714] transition-colors duration-150"
+          className="inline-block mt-4 text-sm font-semibold no-underline text-[#665d50] hover:text-[#1a1714] transition-colors duration-150"
         >
           ← Back to home
         </Link>

@@ -5,7 +5,7 @@ import { hasOptedOut, unsubscribeUrl } from "@/lib/email-preferences";
 import { activationStage, dueStep } from "@/lib/lifecycle";
 
 // Runs daily from vercel.json. Add ?dry=1 to see who is due without sending.
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("authorization");
@@ -65,13 +65,12 @@ export async function GET(req: NextRequest) {
       continue;
     }
     try {
-      const { error } = await sendActivationEmail({
+      await sendActivationEmail({
         to: user.email!,
         stage,
         pageSlug: own[0]?.slug ?? null,
         unsubscribeUrl: unsubscribeUrl(user.id),
       });
-      if (error) throw error;
       sent++;
     } catch (e) {
       failed++;

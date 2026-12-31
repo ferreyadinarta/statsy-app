@@ -35,6 +35,9 @@ const CORS_HEADERS = {
 
 const PUBLIC_API_ROUTES = ["/api/subscribe", "/api/public-status/"];
 
+// First path segments that belong to the app, never to a status page.
+const APP_PATHS = new Set(["api", "dashboard", "billing", "callback", "badge", "blog", "landing", "_next"]);
+
 // Static landing pages bundled in public/landing/, served at clean root URLs.
 const LANDING_PAGES: Record<string, string> = {
     "/terms": "/landing/terms.html",
@@ -45,6 +48,12 @@ const LANDING_PAGES: Record<string, string> = {
 export async function proxy(request: NextRequest) {
     const host = request.headers.get("host") ?? "";
     const { pathname } = request.nextUrl;
+
+    // Only this proxy may say who the user is, on every host and every path.
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.delete("x-user-id");
+    requestHeaders.delete("x-user-email");
+    const forward = { request: { headers: requestHeaders } };
 
     // Answer scanners here, before any database lookup or page render.
     if (SCANNER_PATH.test(pathname)) {
@@ -57,7 +66,7 @@ export async function proxy(request: NextRequest) {
         if (request.method === "OPTIONS") {
             return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
         }
-        const res = NextResponse.next();
+        const res = NextResponse.next(forward);
         Object.entries(CORS_HEADERS).forEach(([k, v]) => res.headers.set(k, v));
         return res;
     }
@@ -65,9 +74,11 @@ export async function proxy(request: NextRequest) {
     // ── Wildcard subdomain routing ────────────────────────────────────────────
     if (host.endsWith(".statsy.page") && host !== "www.statsy.page") {
         const slug = host.replace(".statsy.page", "");
+        // "api.statsy.page/x" would otherwise reach the route at /api/x.
+        if (APP_PATHS.has(slug)) return new NextResponse("Not found", { status: 404 });
         const url = request.nextUrl.clone();
         url.pathname = `/${slug}${pathname === "/" ? "" : pathname}`;
-        return NextResponse.rewrite(url);
+        return NextResponse.rewrite(url, forward);
     }
 
     // ── Custom domain routing ─────────────────────────────────────────────────
@@ -89,7 +100,7 @@ export async function proxy(request: NextRequest) {
         if (page?.slug) {
             const url = request.nextUrl.clone();
             url.pathname = `/${page.slug}`;
-            return NextResponse.rewrite(url);
+            return NextResponse.rewrite(url, forward);
         }
 
         return new NextResponse("Not found", { status: 404 });
@@ -102,11 +113,6 @@ export async function proxy(request: NextRequest) {
     }
 
     // ── Normal Statsy routing — auth check + header injection ─────────────────
-    // Strip any client-supplied user headers to prevent spoofing
-    const requestHeaders = new Headers(request.headers);
-    requestHeaders.delete("x-user-id");
-    requestHeaders.delete("x-user-email");
-
     // Anonymous visitors and bots have no session to validate, so skip building
     // a Supabase client for them. Chunked cookies (.0, .1, ...) also match.
     const hasAuthCookie = request.cookies
@@ -170,7 +176,7 @@ export async function proxy(request: NextRequest) {
         return NextResponse.redirect(url);
     }
 
-    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    const response = NextResponse.next(forward);
 
     setCookies.forEach(({ name, value, options }) =>
         response.cookies.set(name, value, options as Parameters<typeof response.cookies.set>[2]),

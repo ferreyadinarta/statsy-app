@@ -1,7 +1,8 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { X, Bell } from "lucide-react";
 
 interface Props {
@@ -80,7 +81,7 @@ export default function SubscribeButton({ statusPageId, label = "Subscribe" }: P
       {/* Subscribe button */}
       <button
         onClick={() => setShowModal(true)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-semibold transition-all cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] text-sm font-semibold transition-colors cursor-pointer"
         style={{
           background: "white",
           border: "1.5px solid #1a1714",
@@ -95,167 +96,155 @@ export default function SubscribeButton({ statusPageId, label = "Subscribe" }: P
           e.currentTarget.style.color = "#1a1714";
         }}
       >
-        <Bell size={12} />
+        <Bell size={14} aria-hidden="true" />
         {label}
       </button>
 
-      {/* Modal via portal — renders at document.body, outside header */}
-      {showModal &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center px-6"
-            style={{ background: "rgba(26,23,20,0.5)" }}
-            onClick={handleClose}
-          >
-            <div
-              className="w-full max-w-sm bg-white rounded-[4px]"
+            {showModal &&
+        <Modal label="Get status emails" onClose={handleClose} busy={loading} size="sm">
+        {/* Modal header */}
+        <div
+          className="flex items-start justify-between px-6 pt-6 pb-5"
+          style={{ borderBottom: "1.5px solid #e4dfd4" }}
+        >
+          <div>
+            <h2
               style={{
-                border: "1.5px solid #1a1714",
-                boxShadow: "6px 6px 0 #1a1714",
+                fontFamily: "var(--font-head)",
+                fontWeight: 900,
+                fontSize: "1.2rem",
+                letterSpacing: "-0.03em",
+                color: "#1a1714",
+                margin: 0,
               }}
-              onClick={(e) => e.stopPropagation()}
             >
-              {/* Modal header */}
-              <div
-                className="flex items-start justify-between px-6 pt-6 pb-5"
-                style={{ borderBottom: "1.5px solid #e4dfd4" }}
-              >
-                <div>
-                  <h2
-                    style={{
-                      fontFamily: "var(--font-head)",
-                      fontWeight: 900,
-                      fontSize: "1.2rem",
-                      letterSpacing: "-0.03em",
-                      color: "#1a1714",
-                      margin: 0,
-                    }}
-                  >
-                    Get status emails
-                  </h2>
-                  <p
-                    style={{
-                      fontSize: "0.8rem",
-                      color: "#8a8070",
-                      margin: "4px 0 0",
-                    }}
-                  >
-                    We&apos;ll email you when something breaks and when it&apos;s fixed.
-                  </p>
-                </div>
-                <button
-                  onClick={handleClose}
-                  className="p-1 rounded-[4px] cursor-pointer transition-colors flex-shrink-0 ml-4"
-                  style={{ color: "#8a8070" }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.color = "#1a1714")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.color = "#8a8070")
-                  }
-                >
-                  <X size={16} />
-                </button>
-              </div>
+              Get status emails
+            </h2>
+            <p
+              style={{
+                fontSize: "0.875rem",
+                color: "#665d50",
+                margin: "4px 0 0",
+              }}
+            >
+              We&apos;ll email you when something breaks and when it&apos;s fixed.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={handleClose}
+            className="p-1 rounded-[4px] cursor-pointer transition-colors flex-shrink-0 ml-4"
+            style={{ color: "#665d50" }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.color = "#1a1714")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.color = "#665d50")
+            }
+          >
+            <X size={16} />
+          </button>
+        </div>
 
-              {/* Modal body */}
-              <div className="px-6 py-5">
-                {message?.type === "success" ? (
-                  <div
-                    className="flex items-center gap-2 px-4 py-3 rounded-[4px]"
-                    style={{
-                      background: "#e8f5ee",
-                      border: "1.5px solid #1a7a4a",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "0.85rem",
-                        color: "#1a7a4a",
-                        fontWeight: 500,
-                      }}
-                    >
-                      ✓ {message.text}
-                    </span>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-                    <input
-                      type="email"
-                      aria-label="Email address"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        setMessage(null);
-                      }}
-                      disabled={loading}
-                      autoFocus
-                      style={{
-                        width: "100%",
-                        padding: "10px 12px",
-                        border: `1.5px solid ${
-                          message?.type === "error" ? "#d32f2f" : "#e4dfd4"
-                        }`,
-                        borderRadius: "4px",
-                        fontSize: "0.875rem",
-                        background: "white",
-                        color: "#1a1714",
-                        outline: "none",
-                        fontFamily: "inherit",
-                        boxSizing: "border-box",
-                      }}
-                    />
-                    {message?.type === "error" && (
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: "0.75rem",
-                          color: "#d32f2f",
-                        }}
-                      >
-                        {message.text}
-                      </p>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      style={{
-                        width: "100%",
-                        padding: "10px",
-                        background: loading ? "#8a8070" : "#1a1714",
-                        color: "#f5f2eb",
-                        border: `1.5px solid ${
-                          loading ? "#8a8070" : "#1a1714"
-                        }`,
-                        borderRadius: "4px",
-                        fontSize: "0.875rem",
-                        fontWeight: 600,
-                        cursor: loading ? "not-allowed" : "pointer",
-                        fontFamily: "inherit",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!loading) {
-                          e.currentTarget.style.background = "#e8500a";
-                          e.currentTarget.style.borderColor = "#e8500a";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!loading) {
-                          e.currentTarget.style.background = "#1a1714";
-                          e.currentTarget.style.borderColor = "#1a1714";
-                        }
-                      }}
-                    >
-                      {loading ? "Subscribing..." : "Notify me"}
-                    </button>
-                  </form>
-                )}
-              </div>
+        {/* Modal body */}
+        <div className="px-6 py-5">
+          {message?.type === "success" ? (
+            <div
+              className="flex items-center gap-2 px-4 py-3 rounded-[4px]"
+              style={{
+                background: "#e8f5ee",
+                border: "1.5px solid #1a7a4a",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "0.85rem",
+                  color: "#1a7a4a",
+                  fontWeight: 500,
+                }}
+              >
+                ✓ {message.text}
+              </span>
             </div>
-          </div>,
-          document.body,
-        )}
+          ) : (
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+              <input
+                type="email"
+                autoComplete="email"
+                className="focus-visible:ring-2 focus-visible:ring-[#e8500a]"
+                aria-label="Email address"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setMessage(null);
+                }}
+                disabled={loading}
+                autoFocus
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  border: `1.5px solid ${
+                    message?.type === "error" ? "#d32f2f" : "#e4dfd4"
+                  }`,
+                  borderRadius: "4px",
+                  // 16px stops iPhones zooming in on focus.
+                  fontSize: "1rem",
+                  background: "white",
+                  color: "#1a1714",
+                  outline: "none",
+                  fontFamily: "inherit",
+                  boxSizing: "border-box",
+                }}
+              />
+              {message?.type === "error" && (
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "0.75rem",
+                    color: "#b71c1c",
+                  }}
+                >
+                  {message.text}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  background: loading ? "#665d50" : "#1a1714",
+                  color: "#f5f2eb",
+                  border: `1.5px solid ${
+                    loading ? "#665d50" : "#1a1714"
+                  }`,
+                  borderRadius: "4px",
+                  fontSize: "0.875rem",
+                  fontWeight: 600,
+                  cursor: loading ? "not-allowed" : "pointer",
+                  fontFamily: "inherit",
+                }}
+                onMouseEnter={(e) => {
+                  if (!loading) {
+                    e.currentTarget.style.background = "#b83a06";
+                    e.currentTarget.style.borderColor = "#b83a06";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!loading) {
+                    e.currentTarget.style.background = "#1a1714";
+                    e.currentTarget.style.borderColor = "#1a1714";
+                  }
+                }}
+              >
+                {loading ? <Busy>Subscribing…</Busy> : "Notify me"}
+              </button>
+            </form>
+          )}
+        </div>
+        </Modal>}
     </>
   );
 }

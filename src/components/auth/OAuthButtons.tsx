@@ -3,15 +3,22 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export function OAuthButtons() {
+export function OAuthButtons({ next }: { next?: string }) {
   const [loadingProvider, setLoadingProvider] = useState<"google" | "github" | null>(null);
+  const [failed, setFailed] = useState(false);
   const supabase = createClient();
 
   async function signInWith(provider: "google" | "github") {
     setLoadingProvider(provider);
     const redirectTo = `${window.location.origin}/callback`;
-    await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
-    setLoadingProvider(null);
+    setFailed(false);
+    // A cookie, because the sign-in provider only returns to the exact callback address.
+    document.cookie = `statsy_next=${encodeURIComponent(next ?? "")}; path=/callback; max-age=${next ? 600 : 0}; samesite=lax`;
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
+    if (error) {
+      setFailed(true);
+      setLoadingProvider(null);
+    }
   }
 
   const btnBase: React.CSSProperties = {
@@ -24,11 +31,12 @@ export function OAuthButtons() {
 
   return (
     <div className="flex flex-col gap-3">
+      {failed && <p role="alert" className="text-sm" style={{ color: "#b71c1c" }}>Couldn&apos;t reach that sign-in. Try again, or use your email.</p>}
       <div className="flex items-center gap-3">
         <div className="flex-1 h-px" style={{ background: "#e4dfd4" }} />
         <span
-          className="text-xs font-semibold uppercase tracking-[0.08em]"
-          style={{ color: "#c4bfb4" }}
+          className="text-sm"
+          style={{ color: "#665d50" }}
         >
           or
         </span>

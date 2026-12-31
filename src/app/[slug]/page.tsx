@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { notFound } from "next/navigation";
 import PublicStatusPageClient from "./PublicStatusPageClient";
 import SubscribeButton from "@/components/public/SubscribeButton";
@@ -20,7 +20,7 @@ function assertDbAvailable(...errors: ({ code?: string | null } | null)[]) {
 // cache() deduplicates this call between generateMetadata and the page component,
 // which share the same React render tree root per request in Next.js App Router.
 const getStatusPage = cache(async (slug: string) => {
-    const supabase = await createClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
+    const supabase = createPublicClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
     const { data: page, error } = await supabase
         .from("status_pages")
         .select("*")
@@ -57,6 +57,9 @@ function computeLastUpdated(
     return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
 }
 
+// Always fresh: the public client reads no cookies, so say it here.
+export const dynamic = "force-dynamic";
+
 type PageProps = {
     params: Promise<{ slug: string }>;
 };
@@ -73,7 +76,7 @@ export async function generateMetadata({
 
     const title = `${page.name} Status`;
     const description = `Live status and incident updates for ${page.name}. Check if all systems are operational.`;
-    const url = `https://${slug}.statsy.page`;
+    const url = page.custom_domain ? `https://${page.custom_domain}` : `https://${slug}.statsy.page`;
 
     return {
         title,
@@ -102,7 +105,7 @@ export default async function PublicStatusPage({ params }: PageProps) {
 
     if (!page) notFound();
 
-    const supabase = await createClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
+    const supabase = createPublicClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
 
     const [
         { data: services, error: servicesError },
@@ -210,12 +213,12 @@ export default async function PublicStatusPage({ params }: PageProps) {
 
                 {/* Right — Statsy branding, removed on Pro */}
                 {ownerPlan === "free" && <a
-                    href="https://statsy.page"
+                    href="https://statsy.page/?utm_source=status_page&utm_medium=powered_by"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 no-underline transition-colors group"
                 >
-                    <span className="text-xs font-medium text-[#8a8070] group-hover:text-[#1a1714]">
+                    <span className="text-xs font-medium text-[#665d50] group-hover:text-[#1a1714]">
                         Powered by
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -244,7 +247,7 @@ export default async function PublicStatusPage({ params }: PageProps) {
                             }}
                         >
                             <span
-                                style={{ color: "#d32f2f", fontSize: "1.4rem" }}
+                                style={{ color: "#b71c1c", fontSize: "1.4rem" }}
                             >
                                 ⏸
                             </span>
@@ -261,7 +264,7 @@ export default async function PublicStatusPage({ params }: PageProps) {
                         </h2>
                         <p
                             className="text-sm max-w-sm"
-                            style={{ color: "#8a8070" }}
+                            style={{ color: "#665d50" }}
                         >
                             This status page is currently inactive. The
                             owner&apos;s plan limit has been reached.
@@ -279,6 +282,17 @@ export default async function PublicStatusPage({ params }: PageProps) {
                     />
                 )}
             </main>
+            {ownerPlan === "free" && (
+                <footer className="px-4 py-8 text-center text-sm" style={{ borderTop: "1.5px solid #e4dfd4", color: "#665d50" }}>
+                    Status page by Statsy.{" "}
+                    <a
+                        href="https://statsy.page/?utm_source=status_page&utm_medium=footer"
+                        className="font-semibold underline underline-offset-2 text-[#1a1714] hover:text-[#b83a06]"
+                    >
+                        Make one for your site, free
+                    </a>
+                </footer>
+            )}
         </div>
         </>
     );

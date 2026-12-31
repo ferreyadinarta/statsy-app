@@ -1,14 +1,14 @@
 ---
 title: "The Status Page Playbook for Indie Developers"
 description: "Most status page tools are built for enterprises and priced like it. Here's how indie developers ship a clean status page without the $100/mo bill."
-quickAnswer: "Indie developers don't need enterprise status page tools. You need a public page at your own domain, automated uptime monitoring, and email alerts when something breaks. Free tiers from tools like Statsy cover all three. Setup takes minutes, not days, and costs $0 instead of $20+/mo."
+quickAnswer: "Indie developers don't need enterprise status page tools. You need a public page, automated uptime monitoring, and email alerts when something breaks. Free tiers from tools like Statsy cover all three; a custom domain usually needs a paid plan. Setup takes minutes, not days, and costs $0 instead of $20+/mo."
 date: "2026-05-23"
 author: "Statsy"
 tags: ["status-page", "indie-dev", "uptime-monitoring"]
 ---
 
 <QuickAnswer>
-Indie developers don't need enterprise status page tools. You need a public page at your own domain, automated uptime monitoring, and email alerts when something breaks. Free tiers from tools like Statsy cover all three. Setup takes minutes, not days, and costs $0 instead of $20+/mo.
+Indie developers don't need enterprise status page tools. You need a public page, automated uptime monitoring, and email alerts when something breaks. Free tiers from tools like Statsy cover all three; a custom domain usually needs a paid plan. Setup takes minutes, not days, and costs $0 instead of $20+/mo.
 </QuickAnswer>
 
 You're shipping side projects. One breaks at 3am. Three users tweet at you. Two more email support. By the time you wake up, the trust damage is done, not because the bug existed, but because nobody knew you were aware of it.
@@ -96,13 +96,13 @@ That's the entire UI. The instinct to add uptime percentage graphs, P99 latency 
 A monitoring service (your status page tool, or a separate uptime checker) pings each of your service URLs on a schedule, typically every 1 to 5 minutes, and flips the status based on what it sees:
 
 - **2xx or 3xx in time**: operational
-- **Slow response** (e.g. >2s for 2 consecutive checks): degraded
+- **Slow response** (e.g. >3s for 2 consecutive checks): degraded
 - **5xx, timeout, or DNS failure** (for 2 consecutive checks): outage
 
 The "2 consecutive checks" part is critical. Single failures happen all the time: a packet drops, a CDN node hiccups, your check fires during a deploy. If your status flips to "outage" on every blip, your subscribers ignore it within a week.
 
 <Callout variant="warning">
-Free monitoring tiers usually check every 5 minutes, not every minute. That means your worst-case detection time is ~10 minutes (2 failed checks × 5 min). For an indie product, that's fine. If you need 1-minute detection, you're probably ready for a paid tier, and probably ready for paying customers anyway.
+Free monitoring tiers usually check every 5 minutes, not every minute. That means your worst-case detection time is ~10 minutes (2 failed checks × 5 min), unless the tool retries sooner. Statsy retries a failed check after about a minute, so its worst case on Free is about 6 minutes. For an indie product, that's fine. If you need 1-minute detection, you're probably ready for a paid tier, and probably ready for paying customers anyway.
 </Callout>
 
 ## What should I write when an incident happens?

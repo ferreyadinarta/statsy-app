@@ -5,15 +5,23 @@
     <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-8100WSM6YH');</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Terms of Service, Privacy &amp; Refund Policy — Statsy</title>
+    <title>Terms of Service, Privacy &amp; Refund Policy | Statsy</title>
+    <meta name="description" content="Terms of service, privacy policy and refund policy for Statsy, hosted status pages with uptime monitoring." />
+    <link rel="canonical" href="https://statsy.page/terms" />
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a1714'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e8500a'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23e8500a' stroke-width='3' opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%23e8500a' stroke-width='2' opacity='0.25'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Cabinet Grotesk is on Fontshare, not Google Fonts. -->
+    <link
+      href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800,900&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -30,8 +38,9 @@
         --bg3: #e4dfd4;
         --ink: #1a1714;
         --ink2: #3d3830;
-        --muted: #8a8070;
+        --muted: #665d50;
         --accent: #e8500a;
+        --accent-text: #b83a06;
         --green: #1a7a4a;
         --green-bg: #e8f5ee;
         --nav-h: 65px;
@@ -109,14 +118,6 @@
         padding: 52px 48px 44px;
         background: var(--bg2);
       }
-      .page-eyebrow {
-        font-size: 0.72rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--accent);
-        font-weight: 600;
-        margin-bottom: 12px;
-      }
       .page-title {
         font-family: var(--font-head);
         font-size: clamp(2.2rem, 4.5vw, 3.6rem);
@@ -191,11 +192,11 @@
         margin-bottom: 8px;
       }
       .sidebar-group-label {
-        font-size: 0.65rem;
+        font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 0.12em;
         font-weight: 700;
-        color: var(--accent);
+        color: var(--accent-text);
         padding: 10px 24px 6px;
         display: flex;
         align-items: center;
@@ -231,16 +232,12 @@
         border-left-color: var(--accent);
       }
       .sidebar .sec-num {
-        font-size: 0.62rem;
+        font-size: 0.75rem;
         font-weight: 800;
-        color: var(--accent);
-        opacity: 0.7;
+        color: var(--accent-text);
         font-family: var(--font-head);
         flex-shrink: 0;
         width: 16px;
-      }
-      .sidebar a.active .sec-num {
-        opacity: 1;
       }
 
       /* ── MAIN CONTENT ── */
@@ -269,7 +266,7 @@
         display: inline-block;
         background: var(--ink);
         color: var(--bg);
-        font-size: 0.65rem;
+        font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         padding: 3px 9px;
@@ -298,9 +295,9 @@
         margin-bottom: 16px;
       }
       .section-num {
-        font-size: 0.66rem;
+        font-size: 0.75rem;
         font-weight: 800;
-        color: var(--accent);
+        color: var(--accent-text);
         background: rgba(232, 80, 10, 0.08);
         border: 1.5px solid rgba(232, 80, 10, 0.18);
         padding: 2px 8px;
@@ -346,12 +343,12 @@
         position: absolute;
         left: 13px;
         top: 10px;
-        color: var(--accent);
+        color: var(--accent-text);
         font-weight: 700;
         font-size: 0.78rem;
       }
       .main a {
-        color: var(--accent);
+        color: var(--accent-text);
         text-decoration: none;
       }
       .main a:hover {
@@ -361,8 +358,7 @@
       .callout {
         background: var(--bg2);
         border: 1.5px solid var(--bg3);
-        border-left: 3px solid var(--accent);
-        border-radius: 0 4px 4px 0;
+        border-radius: 4px;
         padding: 14px 18px;
         margin-top: 14px;
         font-size: 0.88rem;
@@ -419,7 +415,7 @@
           gap: 6px;
         }
         .meta-chip {
-          font-size: 0.7rem;
+          font-size: 0.75rem;
           padding: 3px 8px;
         }
 
@@ -523,6 +519,10 @@
           font-size: 0.84rem;
         }
       }
+      :focus-visible {
+        outline: 3px solid var(--accent-text);
+        outline-offset: 3px;
+      }
     </style>
   </head>
   <body>
@@ -535,13 +535,12 @@
     </nav>
 
     <div class="page-header">
-      <div class="page-eyebrow">Legal</div>
-      <h1 class="page-title">Legal Policies</h1>
+      <h1 class="page-title">Legal policies</h1>
       <div class="meta-row">
         <div class="meta-chip">
           <span class="dot"></span> Currently in effect
         </div>
-        <div class="meta-chip">Last updated: January 2026</div>
+        <div class="meta-chip">Last updated: December 2026</div>
         <div class="meta-chip">Covers: Terms · Privacy · Refunds</div>
       </div>
     </div>
@@ -656,7 +655,8 @@
             </div>
             <p>
               Statsy offers a Free plan and paid subscription plans. Paid plans
-              are billed monthly through Paddle.
+              are billed monthly or yearly, depending on what you choose, through
+              Paddle.
             </p>
             <ul>
               <li>
@@ -958,9 +958,9 @@
         <div class="logo-pip"></div>
         Statsy
       </a>
-      <span>© 2026 Statsy · Status pages for everyone who needs one.</span>
+      <span>© 2026 Statsy</span>
       <div class="footer-links">
-        <a href="/terms" class="active">Legal Policies</a>
+        <a href="/terms" class="active">Terms and privacy</a>
         <span>statsy.page</span>
       </div>
     </footer>

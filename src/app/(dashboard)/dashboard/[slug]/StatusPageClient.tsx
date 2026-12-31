@@ -6,9 +6,6 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import {
     Plus,
-    AlertCircle,
-    CheckCircle,
-    XCircle,
     Edit2,
     Trash2,
     Code2,
@@ -23,12 +20,14 @@ import CreateIncidentModal from "@/components/incidents/CreateIncidentModal";
 import IncidentCard from "@/components/incidents/IncidentCard";
 import ScheduleMaintenanceModal from "@/components/maintenance/ScheduleMaintenanceModal";
 import UrlQuickStart from "@/components/onboarding/UrlQuickStart";
+import OutageLog from "@/components/dashboard/OutageLog";
+import type { Outage } from "@/lib/outages";
 import StatusSummary from "@/components/dashboard/StatusSummary";
 import { formatMs, timeAgo } from "@/lib/time";
 import SetupChecklist from "@/components/onboarding/SetupChecklist";
 import UptimeStrip from "@/components/UptimeStrip";
 import { useToast } from "@/lib/use-toast";
-import type { ServiceUptime, UptimeMap } from "@/lib/uptime";
+import { chartDays, uptimeSpan, type ServiceUptime, type UptimeMap } from "@/lib/uptime";
 import MaintenanceCard, { type Maintenance } from "@/components/maintenance/MaintenanceCard";
 
 type IncidentStatus = "investigating" | "identified" | "monitoring" | "resolved";
@@ -79,9 +78,15 @@ type Props = {
     plan: "free" | "pro";
     graceInfo: GraceInfo;
     uptime: UptimeMap;
+    outages: Outage[];
     hasWebhook: boolean;
     incidentService: string | null;
+    incidentSlow: boolean;
 };
+
+function incidentTitleFor(service: string, slow: boolean) {
+    return `${service} is ${slow ? "slow" : "down"}`;
+}
 
 // ── Syntax Highlighting ──────────────────────────────────────────────────────
 
@@ -169,8 +174,8 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
       .then(function(d) {
         var colors = {
           operational: { bg: "#e8f5ee", border: "#1a7a4a", text: "#1a7a4a", dot: "#1a7a4a" },
-          degraded:    { bg: "rgba(232,80,10,0.1)", border: "#e8500a", text: "#e8500a", dot: "#e8500a" },
-          outage:      { bg: "#fdeae8", border: "#d32f2f", text: "#d32f2f", dot: "#d32f2f" }
+          degraded:    { bg: "rgba(232,80,10,0.1)", border: "#e8500a", text: "#b83a06", dot: "#e8500a" },
+          outage:      { bg: "#fdeae8", border: "#d32f2f", text: "#b71c1c", dot: "#d32f2f" }
         };
         var c = colors[d.status] || colors.operational;
         var el = document.getElementById("statsy-badge-${slug}");
@@ -222,18 +227,18 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                             letterSpacing: "-0.03em",
                         }}
                     >
-                        Embed Badge
+                        Status badge
                     </h2>
                     <p
                         className="text-sm font-medium"
-                        style={{ color: "#8a8070" }}
+                        style={{ color: "#665d50" }}
                     >
                         Add a live status badge to your site.
                     </p>
                 </div>
                 <Code2
                     size={18}
-                    style={{ color: "#c4bfb4", flexShrink: 0, marginTop: 4 }}
+                    style={{ color: "#665d50", flexShrink: 0, marginTop: 4 }}
                 />
             </div>
 
@@ -250,16 +255,16 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                     }}
                 >
                     <span
-                        className="text-xs font-bold uppercase tracking-[0.1em]"
+                        className="text-xs font-bold"
                         style={{ color: "#3d3830" }}
                     >
-                        Live Preview
+                        Preview
                     </span>
                     <span
                         className="text-xs font-medium"
-                        style={{ color: "#8a8070" }}
+                        style={{ color: "#665d50" }}
                     >
-                        · refreshes every 60s
+                        Refreshes every minute
                     </span>
                 </div>
                 <div
@@ -312,7 +317,7 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                                 style={{
                                     background: "transparent",
                                     borderRight: "1.5px solid #e4dfd4",
-                                    outline: "none",
+                                    
                                 }}
                             >
                                 {active && (
@@ -334,7 +339,7 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                                             style={{
                                                 color: active
                                                     ? "#1a1714"
-                                                    : "#5a534c",
+                                                    : "#665d50",
                                                 fontFamily:
                                                     "ui-monospace, monospace",
                                             }}
@@ -342,14 +347,14 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                                             {tab.label}
                                         </span>
                                         <span
-                                            className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full"
+                                            className="text-xs font-bold px-1.5 py-0.5 rounded-full"
                                             style={{
                                                 background: active
                                                     ? "#e8f5ee"
                                                     : "#f0ece4",
                                                 color: active
                                                     ? "#1a7a4a"
-                                                    : "#8a8070",
+                                                    : "#665d50",
                                             }}
                                         >
                                             {tab.tag}
@@ -359,8 +364,8 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                                         className="text-xs"
                                         style={{
                                             color: active
-                                                ? "#6b6560"
-                                                : "#8a8070",
+                                                ? "#665d50"
+                                                : "#665d50",
                                         }}
                                     >
                                         {tab.description}
@@ -378,7 +383,7 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                         style={{ borderBottom: "1px solid #2a2318" }}
                     >
                         <span
-                            className="text-xs font-semibold uppercase tracking-widest"
+                            className="text-xs font-semibold"
                             style={{
                                 color: "#6b7280",
                                 fontFamily: "ui-monospace, monospace",
@@ -388,7 +393,7 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                         </span>
                         <button
                             onClick={copyToClipboard}
-                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer"
+                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-semibold transition-all cursor-pointer"
                             style={{
                                 background: copied ? "#1a3d2b" : "#2a2318",
                                 color: copied ? "#6ee7b7" : "#9ca3af",
@@ -397,7 +402,7 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                         >
                             {copied ? (
                                 <>
-                                    <Check size={10} strokeWidth={3} />
+                                    <Check size={10} strokeWidth={3} className="pop-in" />
                                     Copied
                                 </>
                             ) : (
@@ -436,10 +441,10 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
                         background: "#faf8f4",
                     }}
                 >
-                    <span className="text-xs" style={{ color: "#8a8070" }}>
+                    <span className="text-xs" style={{ color: "#665d50" }}>
                         {activeTab === "iframe"
                             ? "Works in HTML, Notion, Webflow, etc."
-                            : "Paste before </body> - works on any website"}
+                            : "Paste it before </body>. Works on any website."}
                     </span>
                 </div>
             </div>
@@ -452,16 +457,8 @@ function EmbedBadgeSection({ slug, services }: { slug: string; services: { id: s
 function getStatusColor(status: Service["status"]) {
     switch (status) {
         case "operational": return { bg: "#e8f5ee", text: "#1a7a4a", border: "#1a7a4a" };
-        case "degraded": return { bg: "rgba(232,80,10,0.08)", text: "#e8500a", border: "#e8500a" };
-        case "outage": return { bg: "#fdeae8", text: "#d32f2f", border: "#d32f2f" };
-    }
-}
-
-function getStatusIcon(status: Service["status"]) {
-    switch (status) {
-        case "operational": return <CheckCircle size={18} />;
-        case "degraded": return <AlertCircle size={18} />;
-        case "outage": return <XCircle size={18} />;
+        case "degraded": return { bg: "rgba(232,80,10,0.08)", text: "#b83a06", border: "#e8500a" };
+        case "outage": return { bg: "#fdeae8", text: "#b71c1c", border: "#d32f2f" };
     }
 }
 
@@ -479,6 +476,7 @@ function ServiceCard({
     service,
     uptime,
     paused,
+    isNew,
     onEdit,
     onDelete,
     onAddMonitoring,
@@ -486,82 +484,78 @@ function ServiceCard({
     service: Service;
     uptime?: ServiceUptime;
     paused: boolean;
+    isNew: boolean;
     onEdit: () => void;
     onDelete: () => void;
     onAddMonitoring: () => void;
 }) {
     const colors = getStatusColor(service.status);
+    const healthy = service.status === "operational";
+    const chart = uptime ? chartDays(uptime.days) : [];
     return (
         <div
-            className="px-5 py-4 rounded-[4px]"
+            className={`px-5 py-4 rounded-[4px] ${isNew ? "row-enter" : ""}`}
             style={{
-                border: "1.5px solid #e4dfd4",
+                border: `1.5px solid ${paused || healthy ? "#e4dfd4" : colors.border}`,
                 background: paused ? "#faf9f5" : "white",
-                borderLeft: `4px solid ${paused ? "#e4dfd4" : colors.border}`,
                 opacity: paused ? 0.6 : 1,
+                transition: "border-color 200ms ease-out",
             }}
         >
             <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-                <span className="flex-shrink-0" style={{ color: paused ? "#c4bfb4" : colors.text }}>
-                    {getStatusIcon(service.status)}
-                </span>
+                <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: paused ? "#a39b8d" : colors.border, transition: "background-color 200ms ease-out" }} />
                 <div className="min-w-0">
-                    <span className="text-sm font-semibold truncate block" style={{ color: "#1a1714" }}>
+                    <span className="text-sm font-semibold break-words block" style={{ color: "#1a1714" }}>
                         {service.name}
                     </span>
                     {service.monitor_url ? (
-                        <span className="text-xs mt-0.5 block" style={{ color: "#6b6358" }}>
+                        <span className="text-xs mt-0.5 block" style={{ color: "#665d50" }}>
                             {service.last_checked_at ? `Checked ${timeAgo(service.last_checked_at)}` : "First check coming up"}
                             {service.last_checked_at && service.response_time_ms != null && `, ${formatMs(service.response_time_ms)}`}
                         </span>
                     ) : (
-                        <button
-                            onClick={onAddMonitoring}
-                            className="text-xs font-semibold underline underline-offset-2 mt-0.5 cursor-pointer transition-colors"
-                            style={{ color: "#c94008" }}
-                            onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-                            onMouseLeave={(e) => (e.currentTarget.style.color = "#c94008")}
-                        >
-                            Turn on monitoring
-                        </button>
+                        <span className="text-xs mt-0.5 block" style={{ color: "#665d50" }}>
+                            Updated by hand.{" "}
+                            <button
+                                type="button"
+                                onClick={onAddMonitoring}
+                                className="underline underline-offset-2 cursor-pointer hover:text-[#b83a06]"
+                            >
+                                Turn on monitoring
+                            </button>
+                        </span>
                     )}
                 </div>
             </div>
 
             <div className="flex items-center gap-2 flex-shrink-0">
                 {paused ? (
-                    <span
-                        className="hidden sm:inline text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-[2px]"
-                        style={{ background: "rgba(211,47,47,0.08)", color: "#d32f2f", border: "1.5px solid rgba(211,47,47,0.3)" }}
-                    >
-                        Paused
-                    </span>
+                    <span className="text-sm font-semibold mr-1" style={{ color: "#665d50" }}>Paused</span>
                 ) : (
-                    <span
-                        className="hidden sm:inline text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-[2px]"
-                        style={{ background: colors.bg, color: colors.text, border: `1.5px solid ${colors.border}` }}
-                    >
+                    <span className="text-sm font-semibold mr-1" style={{ color: healthy ? "#1a1714" : colors.text }}>
                         {getStatusLabel(service.status)}
                     </span>
                 )}
                 <button
                     onClick={() => !paused && onEdit()}
                     disabled={paused}
-                    className="rounded-[4px] p-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    style={{ color: "#8a8070" }}
+                    className="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-[4px] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    aria-label={`Edit ${service.name}`}
+                    style={{ color: "#665d50" }}
                     onMouseEnter={(e) => { if (!paused) e.currentTarget.style.color = "#1a1714"; }}
-                    onMouseLeave={(e) => { if (!paused) e.currentTarget.style.color = "#8a8070"; }}
+                    onMouseLeave={(e) => { if (!paused) e.currentTarget.style.color = "#665d50"; }}
                     title={paused ? "Upgrade to edit" : "Edit service"}
                 >
                     <Edit2 size={14} strokeWidth={2} />
                 </button>
                 <button
                     onClick={onDelete}
-                    className="rounded-[4px] p-1.5 transition-colors cursor-pointer"
-                    style={{ color: "#8a8070" }}
+                    className="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-[4px] transition-colors cursor-pointer"
+                    aria-label={`Delete ${service.name}`}
+                    style={{ color: "#665d50" }}
                     onMouseEnter={(e) => (e.currentTarget.style.color = "#d32f2f")}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = "#8a8070")}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
                     title="Delete service"
                 >
                     <Trash2 size={14} strokeWidth={2} />
@@ -570,10 +564,10 @@ function ServiceCard({
             </div>
             {uptime && !paused && (
                 <div className="mt-3">
-                    <UptimeStrip days={uptime.days} />
-                    <p className="text-xs mt-1.5" style={{ color: "#6b6358" }}>
-                        <strong style={{ color: "#1a1714" }}>{uptime.uptimePct}%</strong> uptime over {uptime.days.length} days
-                        {uptime.avgResponseMs !== null && <> · {uptime.avgResponseMs}ms average</>}
+                    {chart.length > 0 && <UptimeStrip days={chart} />}
+                    <p className="text-xs mt-1.5" style={{ color: "#665d50" }}>
+                        <strong style={{ color: "#1a1714" }}>{uptime.uptimePct}%</strong> {uptimeSpan(uptime)}
+                        {uptime.avgResponseMs !== null && <>, {formatMs(uptime.avgResponseMs)} average response</>}
                     </p>
                 </div>
             )}
@@ -591,19 +585,24 @@ export default function StatusPageClient({
     plan,
     graceInfo,
     uptime,
+    outages,
     hasWebhook,
     incidentService,
+    incidentSlow,
 }: Props) {
     const { success, error: showError } = useToast();
     const [localServices, setLocalServices] = useState<Service[]>(initialServices);
     const [localIncidents, setLocalIncidents] = useState<Incident[]>(initialIncidents);
+
+    // Only rows added during this visit ease in.
+    const [knownIds] = useState(() => new Set([...initialServices, ...initialIncidents].map((x) => x.id)));
 
     const [showAddModal, setShowAddModal] = useState(false);
     const [editingService, setEditingService] = useState<Service | null>(null);
     const [focusMonitorUrl, setFocusMonitorUrl] = useState(false);
     const [deletingService, setDeletingService] = useState<Service | null>(null);
     const [showCreateIncident, setShowCreateIncident] = useState(incidentService !== null);
-    const [incidentTitle, setIncidentTitle] = useState(incidentService ? `${incidentService} is down` : "");
+    const [incidentTitle, setIncidentTitle] = useState(incidentService ? incidentTitleFor(incidentService, incidentSlow) : "");
     const [maintenance, setMaintenance] = useState<Maintenance[]>([]);
     const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
     const [editingMaintenance, setEditingMaintenance] = useState<Maintenance | null>(null);
@@ -663,6 +662,21 @@ export default function StatusPageClient({
     const activeIncidents = localIncidents.filter((i) => i.status !== "resolved");
     const resolvedIncidents = localIncidents.filter((i) => i.status === "resolved");
     const hasServiceIssues = localServices.some((s) => s.status === "outage" || s.status === "degraded");
+
+    const affected = localServices.find((s) => s.status === "outage") ?? localServices.find((s) => s.status === "degraded");
+
+    const downSince = outages.find((o) => !o.ended_at && localServices.some((s) => s.id === o.service_id && s.status === "outage"))?.started_at ?? null;
+
+    // During a problem the services and incident come first, setup can wait.
+    const hasProblem = hasServiceIssues || activeIncidents.length > 0;
+    const setupChecklist = localServices.length > 0 && (
+        <SetupChecklist
+            slug={page.slug}
+            hasMonitoring={localServices.some((s) => s.monitor_url)}
+            hasWebhook={hasWebhook}
+            onAddMonitoring={handleAddMonitoring}
+        />
+    );
 
     function handleServiceAdded(service: Service) {
         setLocalServices((prev) => [...prev, service]);
@@ -739,11 +753,11 @@ export default function StatusPageClient({
                             className="text-sm font-semibold"
                             style={{ color: "#1a1714" }}
                         >
-                            ⚠ Payment failed - {graceInfo.daysLeft} day
+                            Payment failed. {graceInfo.daysLeft} day
                             {graceInfo.daysLeft === 1 ? "" : "s"} left in your
                             grace period
                         </p>
-                        <p className="text-xs" style={{ color: "#8a8070" }}>
+                        <p className="text-xs" style={{ color: "#665d50" }}>
                             Your Pro features are still active. If payment
                             isn&apos;t resolved by{" "}
                             <span style={{ color: "#1a1714", fontWeight: 600 }}>
@@ -760,28 +774,28 @@ export default function StatusPageClient({
                         href="/billing"
                         className="flex-shrink-0 text-xs font-semibold rounded-[4px] px-3.5 py-2 transition-colors duration-150"
                         style={{
-                            background: "#e8500a",
+                            background: "#b83a06",
                             color: "white",
-                            border: "1.5px solid #e8500a",
+                            border: "1.5px solid #b83a06",
                         }}
                         onMouseEnter={(e) => {
                             (
                                 e.currentTarget as HTMLAnchorElement
-                            ).style.background = "#c94008";
+                            ).style.background = "#b83a06";
                             (
                                 e.currentTarget as HTMLAnchorElement
-                            ).style.borderColor = "#c94008";
+                            ).style.borderColor = "#b83a06";
                         }}
                         onMouseLeave={(e) => {
                             (
                                 e.currentTarget as HTMLAnchorElement
-                            ).style.background = "#e8500a";
+                            ).style.background = "#b83a06";
                             (
                                 e.currentTarget as HTMLAnchorElement
-                            ).style.borderColor = "#e8500a";
+                            ).style.borderColor = "#b83a06";
                         }}
                     >
-                        Update payment &rarr;
+                        Update payment
                     </Link>
                 </div>
             )}
@@ -792,24 +806,19 @@ export default function StatusPageClient({
                     services={localServices}
                     activeIncidentTitle={activeIncidents[0]?.title ?? null}
                     subscriberCount={subscriberCount}
+                    downSince={downSince}
+                    onPostIncident={affected && activeIncidents.length === 0 ? () => openIncident(incidentTitleFor(affected.name, affected.status !== "outage")) : undefined}
                 />
             )}
 
-            {localServices.length > 0 && (
-                <SetupChecklist
-                    slug={page.slug}
-                    hasMonitoring={localServices.some((s) => s.monitor_url)}
-                    hasWebhook={hasWebhook}
-                    onAddMonitoring={handleAddMonitoring}
-                />
-            )}
+            {!hasProblem && setupChecklist}
 
             {/* ── SERVICES ── */}
             <section className="mb-10">
-                <div className="flex items-end justify-between mb-6">
+                <div className="flex items-center justify-between gap-4 mb-4">
                     <div>
                         <h2
-                            className="text-xl font-black mb-2"
+                            className="text-xl font-black"
                             style={{
                                 fontFamily: "var(--font-head)",
                                 color: "#1a1714",
@@ -820,43 +829,18 @@ export default function StatusPageClient({
                         </h2>
                         <p
                             className="text-sm font-medium"
-                            style={{ color: "#8a8070" }}
+                            style={{ color: "#665d50" }}
                         >
-                            {localServices.length === 0
-                                ? "No services yet - add your first one"
-                                : `${localServices.length} service${localServices.length === 1 ? "" : "s"}`}
+                            {localServices.length === 0 && "None yet. Add your first one."}
                         </p>
                     </div>
 
                     <button
                         onClick={() => !atLimit && setShowAddModal(true)}
                         disabled={atLimit}
-                        className="flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        style={{
-                            background: "#1a1714",
-                            color: "#f5f2eb",
-                            border: "1.5px solid #1a1714",
-                            boxShadow: "2px 2px 0 #1a1714",
-                        }}
-                        onMouseEnter={(e) => {
-                            if (!atLimit) {
-                                e.currentTarget.style.background = "#e8500a";
-                                e.currentTarget.style.borderColor = "#e8500a";
-                                e.currentTarget.style.boxShadow =
-                                    "2px 2px 0 #e8500a";
-                                e.currentTarget.style.transform =
-                                    "translate(-1px, -1px)";
-                            }
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = "#1a1714";
-                            e.currentTarget.style.borderColor = "#1a1714";
-                            e.currentTarget.style.boxShadow =
-                                "2px 2px 0 #1a1714";
-                            e.currentTarget.style.transform = "translate(0, 0)";
-                        }}
+                        className="btn btn-secondary flex-shrink-0"
                     >
-                        <Plus size={14} strokeWidth={3} />
+                        <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
                         Add service
                     </button>
                 </div>
@@ -878,6 +862,7 @@ export default function StatusPageClient({
                                 service={service}
                                 uptime={uptime[service.id]}
                                 paused={overLimitServiceIds.has(service.id)}
+                                isNew={!knownIds.has(service.id)}
                                 onEdit={() => setEditingService(service)}
                                 onDelete={() => setDeletingService(service)}
                                 onAddMonitoring={() => { setEditingService(service); setFocusMonitorUrl(true); }}
@@ -894,8 +879,8 @@ export default function StatusPageClient({
                             border: "1.5px solid rgba(211,47,47,0.25)",
                         }}
                     >
-                        <p className="text-xs" style={{ color: "#8a8070" }}>
-                            <span style={{ color: "#d32f2f", fontWeight: 600 }}>
+                        <p className="text-xs" style={{ color: "#665d50" }}>
+                            <span style={{ color: "#b71c1c", fontWeight: 600 }}>
                                 Over plan limit.
                             </span>{" "}
                             You have {localServices.length} services but free plan
@@ -904,7 +889,7 @@ export default function StatusPageClient({
                             <Link
                                 href="/billing"
                                 style={{
-                                    color: "#e8500a",
+                                    color: "#b83a06",
                                     textDecoration: "underline",
                                 }}
                             >
@@ -916,12 +901,12 @@ export default function StatusPageClient({
                 )}
 
                 {atLimit && plan === "free" && localServices.length <= PLAN_LIMITS.free.services && (
-                    <p className="text-xs mt-3" style={{ color: "#8a8070" }}>
+                    <p className="text-xs mt-3" style={{ color: "#665d50" }}>
                         Free plan limit reached ({PLAN_LIMITS.free.services} services).{" "}
                         <Link
                             href="/billing"
                             style={{
-                                color: "#e8500a",
+                                color: "#b83a06",
                                 textDecoration: "underline",
                             }}
                         >
@@ -933,7 +918,7 @@ export default function StatusPageClient({
 
 
                 {plan === "free" && localServices.some((s) => s.monitor_url) && (
-                    <p className="text-sm mt-3" style={{ color: "#6b6358" }}>
+                    <p className="text-sm mt-3" style={{ color: "#665d50" }}>
                         Checked every 5 minutes.{" "}
                         <Link href="/billing" className="underline underline-offset-2 hover:text-[#1a1714]">
                             Pro checks every minute
@@ -944,95 +929,41 @@ export default function StatusPageClient({
 
             {/* ── ACTIVE INCIDENTS ── */}
             <section className="mb-10">
-                <div className="flex items-end justify-between mb-6">
+                <div className="flex items-center justify-between gap-4 mb-4">
                     <div>
                         <h2
-                            className="text-xl font-black mb-2"
+                            className="text-xl font-black"
                             style={{
                                 fontFamily: "var(--font-head)",
                                 color: "#1a1714",
                                 letterSpacing: "-0.03em",
                             }}
                         >
-                            Active Incidents
+                            Incidents
                         </h2>
                         <p
                             className="text-sm font-medium"
-                            style={{ color: "#8a8070" }}
+                            style={{ color: "#665d50" }}
                         >
                             {activeIncidents.length === 0
-                                ? hasServiceIssues
-                                    ? "No active incidents - but services are reporting issues"
-                                    : "No active incidents"
-                                : `${activeIncidents.length} active ${activeIncidents.length === 1 ? "incident" : "incidents"}`}
+                                && !hasServiceIssues && "None open."}
                         </p>
                     </div>
                     <button
                         onClick={() => openIncident()}
-                        className="flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
-                        style={{
-                            background: "#1a1714",
-                            color: "#f5f2eb",
-                            border: "1.5px solid #1a1714",
-                            boxShadow: "2px 2px 0 #1a1714",
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.background = "#e8500a";
-                            e.currentTarget.style.borderColor = "#e8500a";
-                            e.currentTarget.style.boxShadow =
-                                "2px 2px 0 #e8500a";
-                            e.currentTarget.style.transform =
-                                "translate(-1px, -1px)";
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = "#1a1714";
-                            e.currentTarget.style.borderColor = "#1a1714";
-                            e.currentTarget.style.boxShadow =
-                                "2px 2px 0 #1a1714";
-                            e.currentTarget.style.transform = "translate(0, 0)";
-                        }}
+                        className="btn btn-secondary flex-shrink-0"
                     >
-                        <Plus size={14} strokeWidth={3} />
-                        Post Incident
+                        <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
+                        Post incident
                     </button>
                 </div>
 
-                {activeIncidents.length === 0 ? hasServiceIssues && (
-                    <div
-                        className="flex items-center gap-3 px-6 py-5 rounded-[4px]"
-                        style={{
-                            border: `1.5px solid ${hasServiceIssues ? "rgba(211,47,47,0.2)" : "#e4dfd4"}`,
-                            background: hasServiceIssues ? "rgba(211,47,47,0.03)" : "white",
-                        }}
-                    >
-                        <div
-                            className="w-2 h-2 rounded-full flex-shrink-0"
-                            style={{ background: "#d32f2f" }}
-                        />
-                        <p
-                            className="text-sm font-medium"
-                            style={{ color: "#3d3830" }}
-                        >
-                            A service is having issues. Tell your users what&apos;s going on.
-                        </p>
-                        {hasServiceIssues && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    const affected = localServices.find((s) => s.status !== "operational");
-                                    openIncident(affected ? `${affected.name} is ${affected.status === "outage" ? "down" : "slow"}` : "");
-                                }}
-                                className="ml-auto flex-shrink-0 text-sm font-semibold underline underline-offset-2 cursor-pointer text-[#d32f2f] hover:text-[#1a1714]"
-                            >
-                                Post incident
-                            </button>
-                        )}
-                    </div>
-                ) : (
+                {activeIncidents.length > 0 && (
                     <div className="flex flex-col gap-6">
                         {activeIncidents.map((incident) => (
                             <IncidentCard
                                 key={incident.id}
+                                isNew={!knownIds.has(incident.id)}
                                 incident={incident}
                                 isOwner={true}
                                 onDeleted={handleIncidentDeleted}
@@ -1042,6 +973,8 @@ export default function StatusPageClient({
                     </div>
                 )}
             </section>
+
+            {hasProblem && setupChecklist}
 
             {/* ── RESOLVED INCIDENTS ── */}
             {resolvedIncidents.length > 0 && (
@@ -1054,7 +987,7 @@ export default function StatusPageClient({
                             letterSpacing: "-0.03em",
                         }}
                     >
-                        Resolved Incidents
+                        Resolved incidents
                     </h2>
                     <div className="flex flex-col gap-6">
                         {resolvedIncidents.map((incident) => (
@@ -1070,12 +1003,14 @@ export default function StatusPageClient({
                 </section>
             )}
 
+            <OutageLog outages={outages} serviceNames={serviceNames} />
+
             {/* ── MAINTENANCE ── */}
             <section className="mb-10">
-                <div className="flex items-end justify-between mb-6">
+                <div className="flex items-center justify-between gap-4 mb-4">
                     <div>
                         <h2
-                            className="text-xl font-black mb-2"
+                            className="text-xl font-black"
                             style={{
                                 fontFamily: "var(--font-head)",
                                 color: "#1a1714",
@@ -1084,37 +1019,17 @@ export default function StatusPageClient({
                         >
                             Maintenance
                         </h2>
-                        <p className="text-sm font-medium" style={{ color: "#8a8070" }}>
-                            {maintenance.length === 0
-                                ? "No maintenance scheduled"
-                                : `${maintenance.length} maintenance ${maintenance.length === 1 ? "window" : "windows"}`}
+                        <p className="text-sm font-medium" style={{ color: "#665d50" }}>
+                            {maintenance.length === 0 && "None planned."}
                         </p>
                     </div>
                     {!atMaintenanceLimit && (
                         <button
                             onClick={() => setShowMaintenanceModal(true)}
-                            className="flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
-                            style={{
-                                background: "#1a1714",
-                                color: "#f5f2eb",
-                                border: "1.5px solid #1a1714",
-                                boxShadow: "2px 2px 0 #1a1714",
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = "#e8500a";
-                                e.currentTarget.style.borderColor = "#e8500a";
-                                e.currentTarget.style.boxShadow = "2px 2px 0 #e8500a";
-                                e.currentTarget.style.transform = "translate(-1px, -1px)";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = "#1a1714";
-                                e.currentTarget.style.borderColor = "#1a1714";
-                                e.currentTarget.style.boxShadow = "2px 2px 0 #1a1714";
-                                e.currentTarget.style.transform = "translate(0, 0)";
-                            }}
+                            className="btn btn-secondary flex-shrink-0"
                         >
-                            <Plus size={14} strokeWidth={3} />
-                            Schedule Maintenance
+                            <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
+                            Schedule
                         </button>
                     )}
                 </div>
@@ -1125,16 +1040,15 @@ export default function StatusPageClient({
                         style={{
                             background: "#fdf9f5",
                             border: "1.5px solid #e4dfd4",
-                            borderLeft: "3px solid #e8500a",
                         }}
                     >
                         <div className="flex items-center gap-3">
-                            <Zap size={14} style={{ color: "#e8500a", flexShrink: 0 }} />
+                            <Zap size={14} style={{ color: "#b83a06", flexShrink: 0 }} />
                             <div>
                                 <p className="text-xs font-semibold" style={{ color: "#1a1714" }}>
                                     1 active maintenance window on free plan
                                 </p>
-                                <p className="text-xs" style={{ color: "#8a8070" }}>
+                                <p className="text-xs" style={{ color: "#665d50" }}>
                                     Upgrade to Pro to schedule unlimited maintenance windows.
                                 </p>
                             </div>
@@ -1144,15 +1058,15 @@ export default function StatusPageClient({
                             className="flex-shrink-0 text-xs font-semibold rounded-[4px] px-3 py-1.5 transition-colors"
                             style={{ background: "#1a1714", color: "#f5f2eb", border: "1.5px solid #1a1714" }}
                             onMouseEnter={(e) => {
-                                e.currentTarget.style.background = "#e8500a";
-                                e.currentTarget.style.borderColor = "#e8500a";
+                                e.currentTarget.style.background = "#b83a06";
+                                e.currentTarget.style.borderColor = "#b83a06";
                             }}
                             onMouseLeave={(e) => {
                                 e.currentTarget.style.background = "#1a1714";
                                 e.currentTarget.style.borderColor = "#1a1714";
                             }}
                         >
-                            Upgrade →
+                            Upgrade
                         </Link>
                     </div>
                 )}
@@ -1193,23 +1107,23 @@ export default function StatusPageClient({
                         }}
                     >
                         <div className="flex items-center gap-3">
-                            <Code2 size={18} style={{ color: "#8a8070" }} />
+                            <Code2 size={18} style={{ color: "#665d50" }} />
                             <div>
                                 <p
                                     className="text-sm font-semibold"
                                     style={{ color: "#1a1714" }}
                                 >
-                                    Embeddable Status Badge
+                                    Status badge for your site
                                 </p>
                                 <p
                                     className="text-xs mt-0.5"
-                                    style={{ color: "#8a8070" }}
+                                    style={{ color: "#665d50" }}
                                 >
                                     Add a live badge to your website.{" "}
                                     <Link
                                         href="/billing"
                                         style={{
-                                            color: "#e8500a",
+                                            color: "#b83a06",
                                             textDecoration: "underline",
                                         }}
                                     >
@@ -1220,10 +1134,10 @@ export default function StatusPageClient({
                             </div>
                         </div>
                         <span
-                            className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-[2px]"
+                            className="text-xs font-bold px-2.5 py-1 rounded-[2px]"
                             style={{
                                 background: "#f5f2eb",
-                                color: "#8a8070",
+                                color: "#665d50",
                                 border: "1.5px solid #e4dfd4",
                             }}
                         >

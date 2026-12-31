@@ -59,9 +59,9 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className="transition-colors rounded-[4px] p-1"
-    style={{ color: "#8a8070" }}
+    style={{ color: "#665d50" }}
     onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-    onMouseLeave={(e) => (e.currentTarget.style.color = "#8a8070")}
+    onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
     {...props}
   >
     <X size={14} />

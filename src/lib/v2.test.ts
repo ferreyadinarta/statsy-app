@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { escapeHtml, scriptJson } from "./html";
 import { activationStage, dueStep } from "./lifecycle";
+import { formatDowntime, totalDowntimeMs } from "./outages";
 import { getOverallStatus, toBadgeStatus } from "./overall-status";
+import { resolvePlan } from "./plan-shared";
 import { nameFromUrl, normalizeUrl, slugError } from "./slug";
-import { buildUptime } from "./uptime";
+import { buildUptime, chartDays, uptimeSpan } from "./uptime";
 
 describe("url helpers", () => {
   it("accepts bare domains and rejects non-web input", () => {
@@ -37,6 +39,21 @@ describe("overall status", () => {
 describe("uptime", () => {
   const today = new Date("2026-12-31T10:00:00Z");
   const row = { service_id: "a", day: "2026-12-31", checks: 288, failures: 0, response_ms_total: 28800 };
+  it("only claims the days it measured", () => {
+    const { a } = buildUptime([row], 90, today);
+    expect(uptimeSpan(a)).toBe("uptime today");
+    const { a: two } = buildUptime([row, { ...row, day: "2026-12-30" }], 90, today);
+    expect(uptimeSpan(two)).toBe("uptime over 2 days");
+    const { a: old } = buildUptime([{ ...row, day: "2026-12-20" }], 90, today);
+    expect(uptimeSpan(old)).toBe("uptime over 1 day");
+  });
+  it("charts from the first measured day, once there are enough", () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ ...row, day: `2026-12-${31 - i}` }));
+    expect(chartDays(buildUptime(rows(4), 90, today).a.days)).toEqual([]);
+    const week = chartDays(buildUptime(rows(7), 90, today).a.days);
+    expect(week).toHaveLength(7);
+    expect(week[0].uptime).not.toBeNull();
+  });
   it("keeps days without checks unknown", () => {
     const { a } = buildUptime([row], 7, today);
     expect(a.days).toHaveLength(7);
@@ -78,5 +95,38 @@ describe("escaping", () => {
   it("neutralizes markup in names", () => {
     expect(escapeHtml(`<img src=x onerror="a">`)).not.toMatch(/[<>"]/);
     expect(scriptJson({ n: "</script>" })).not.toContain("</script>");
+  });
+});
+
+describe("downtime", () => {
+  it("reads naturally", () => {
+    const text = (minutes: number) => formatDowntime(minutes * 60_000);
+    expect(text(0.5)).toBe("under a minute");
+    expect(text(1)).toBe("1 minute");
+    expect(text(14.9)).toBe("14 minutes");
+    expect(text(60)).toBe("1 hour");
+    expect(text(65)).toBe("1 hour 5 minutes");
+    expect(text(26 * 60)).toBe("1 day 2 hours");
+  });
+  it("only counts the part inside the window", () => {
+    const at = (h: number) => new Date(h * 3600000).toISOString();
+    const outages = [{ started_at: at(1), ended_at: at(5) }, { started_at: at(9), ended_at: null }];
+    expect(totalDowntimeMs(outages, 4 * 3600000, 10 * 3600000)).toBe(2 * 3600000);
+  });
+});
+
+describe("plan", () => {
+  const now = new Date("2026-12-31T00:00:00Z");
+  const sub = (status: string, daysLeft: number, plan = "pro") =>
+    ({ plan, status, current_period_end: new Date(now.getTime() + daysLeft * 86400000).toISOString() });
+  it("keeps Pro through trials, paid-up cancellations and seven days of grace", () => {
+    expect(resolvePlan(null, now)).toBe("free");
+    expect(resolvePlan(sub("active", 5), now)).toBe("pro");
+    expect(resolvePlan(sub("trialing", 5), now)).toBe("pro");
+    expect(resolvePlan(sub("cancelled", 1, "free"), now)).toBe("pro");
+    expect(resolvePlan(sub("cancelled", -1), now)).toBe("free");
+    expect(resolvePlan(sub("past_due", -6), now)).toBe("pro");
+    expect(resolvePlan(sub("past_due", -8), now)).toBe("free");
+    expect(resolvePlan(sub("paused", 5), now)).toBe("free");
   });
 });

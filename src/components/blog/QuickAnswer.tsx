@@ -9,10 +9,10 @@ export default function QuickAnswer({ children }: { children: React.ReactNode })
       }}
     >
       <div
-        className="text-[10px] font-bold uppercase tracking-[0.12em] mb-2"
+        className="text-xs font-bold mb-2"
         style={{ color: "#e8500a" }}
       >
-        Quick Answer
+        Quick answer
       </div>
       <div className="text-[15px] leading-relaxed" style={{ color: "#1a1714" }}>
         {children}

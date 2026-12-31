@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
+import { isOwnDomain } from "@/lib/domains";
 import { getUserFromRequest } from "@/lib/auth";
 
 function getVercelDeleteUrl(domain: string) {
@@ -39,16 +40,18 @@ export async function POST(req: NextRequest) {
   }
 
   // Remove from Vercel — best effort, don't block on failure
-  const vercelRes = await fetch(getVercelDeleteUrl(page.custom_domain), {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${process.env.VERCEL_API_TOKEN}`,
-    },
-  });
+  if (!isOwnDomain(page.custom_domain)) {
+    const vercelRes = await fetch(getVercelDeleteUrl(page.custom_domain), {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${process.env.VERCEL_API_TOKEN}`,
+      },
+    });
 
-  if (!vercelRes.ok && vercelRes.status !== 404) {
-    console.error("Vercel domain remove error:", await vercelRes.text());
-    // We still clear from DB — Vercel domains can be cleaned up manually
+    if (!vercelRes.ok && vercelRes.status !== 404) {
+      console.error("Vercel domain remove error:", await vercelRes.text());
+      // We still clear from DB — Vercel domains can be cleaned up manually
+    }
   }
 
   // Clear from DB

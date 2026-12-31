@@ -1,5 +1,8 @@
 "use client";
 
+import { startNavProgress } from "@/components/ui/NavProgress";
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import { useState } from "react";
 import DiscardConfirmModal from "@/components/ui/DiscardConfirmModal";
 import { useRouter } from "next/navigation";
@@ -98,24 +101,15 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
 
     const { page } = await res.json();
     onSuccess(page);
-    success(`${name.trim()} created successfully!`);
+    success(`${name.trim()} is live.`);
     setLoading(false);
+    startNavProgress();
     router.push(`/dashboard/${page.slug}`);
   }
 
   return (
     <>
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.5)" }}
-    >
-      <div
-        className="w-full max-w-md bg-white rounded-[4px]"
-        style={{
-          border: "1.5px solid #1a1714",
-          boxShadow: "6px 6px 0 #1a1714",
-        }}
-      >
+    <Modal label="New status page" onClose={handleClose} busy={loading}>
         {/* Header */}
         <div
           className="flex items-center justify-between px-8 pt-7 pb-6"
@@ -135,9 +129,9 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
             onClick={handleClose}
             disabled={loading}
             className="transition-colors rounded-[4px] p-1 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-            style={{ color: "#8a8070" }}
+            style={{ color: "#665d50" }}
             onMouseEnter={(e) => !loading && (e.currentTarget.style.color = "#1a1714")}
-            onMouseLeave={(e) => !loading && (e.currentTarget.style.color = "#8a8070")}
+            onMouseLeave={(e) => !loading && (e.currentTarget.style.color = "#665d50")}
           >
             <X size={18} />
           </button>
@@ -152,25 +146,27 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
           {/* Name */}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              htmlFor="create-page-modal-page-name"
+              className="text-sm font-semibold"
               style={{ color: "#3d3830" }}
             >
               Page name
             </label>
             <input
+              id="create-page-modal-page-name"
               type="text"
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="e.g. Acme Status"
               disabled={loading}
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4] disabled:opacity-50"
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163] disabled:opacity-50"
               style={{
-                border: `1.5px solid ${fieldErrors.name ? "#e8500a" : "#e4dfd4"}`,
+                border: `1.5px solid ${fieldErrors.name ? "#b71c1c" : "#8a8070"}`,
                 color: "#1a1714",
               }}
             />
             {fieldErrors.name && (
-              <p className="text-xs" style={{ color: "#e8500a" }}>
+              <p role="alert" className="text-xs" style={{ color: "#b71c1c" }}>
                 {fieldErrors.name}
               </p>
             )}
@@ -179,25 +175,27 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
           {/* Slug */}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              htmlFor="create-page-modal-url-slug"
+              className="text-sm font-semibold"
               style={{ color: "#3d3830" }}
             >
               URL slug
             </label>
             <input
+              id="create-page-modal-url-slug"
               type="text"
               value={slug}
               onChange={(e) => handleSlugChange(e.target.value)}
               placeholder="your-slug"
               disabled={loading}
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4] disabled:opacity-50"
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163] disabled:opacity-50"
               style={{
-                border: `1.5px solid ${fieldErrors.slug ? "#e8500a" : "#e4dfd4"}`,
+                border: `1.5px solid ${fieldErrors.slug ? "#b71c1c" : "#8a8070"}`,
                 color: "#1a1714",
               }}
             />
             {fieldErrors.slug ? (
-              <p className="text-xs" style={{ color: "#e8500a" }}>
+              <p className="text-xs" style={{ color: "#b83a06" }}>
                 {fieldErrors.slug}
               </p>
             ) : slug ? (
@@ -206,7 +204,7 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
                 <span className="font-mono font-medium">{slug}.statsy.page</span>
               </p>
             ) : (
-              <p className="text-xs" style={{ color: "#8a8070" }}>
+              <p className="text-xs" style={{ color: "#665d50" }}>
                 Lowercase letters, numbers, and hyphens only.
               </p>
             )}
@@ -235,15 +233,15 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
               disabled={loading}
               className="flex-1 rounded-[4px] py-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               style={{
-                background: loading ? "#8a8070" : "#1a1714",
+                background: loading ? "#665d50" : "#1a1714",
                 color: "#f5f2eb",
-                border: `1.5px solid ${loading ? "#8a8070" : "#1a1714"}`,
+                border: `1.5px solid ${loading ? "#665d50" : "#1a1714"}`,
                 fontFamily: "var(--font-body)",
               }}
               onMouseEnter={(e) => {
                 if (!loading) {
-                  e.currentTarget.style.background = "#e8500a";
-                  e.currentTarget.style.borderColor = "#e8500a";
+                  e.currentTarget.style.background = "#b83a06";
+                  e.currentTarget.style.borderColor = "#b83a06";
                 }
               }}
               onMouseLeave={(e) => {
@@ -253,12 +251,11 @@ export default function CreatePageModal({ onClose, onSuccess }: Props) {
                 }
               }}
             >
-              {loading ? "Creating..." : "Create page"}
+              {loading ? <Busy>Creating…</Busy> : "Create page"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
     <DiscardConfirmModal
       isOpen={showDiscard}
       onConfirm={onClose}

@@ -1,6 +1,8 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { X, AlertTriangle } from "lucide-react";
@@ -42,19 +44,7 @@ export default function DeleteIncidentConfirm({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.5)" }}
-      onClick={() => !loading && onClose()}
-    >
-      <div
-        className="w-full max-w-md bg-white rounded-[4px]"
-        style={{
-          border: "1.5px solid #1a1714",
-          boxShadow: "6px 6px 0 #1a1714",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal label="Delete incident" onClose={onClose} busy={loading}>
         {/* Header */}
         <div
           className="flex items-center justify-between px-8 pt-7 pb-6"
@@ -74,12 +64,12 @@ export default function DeleteIncidentConfirm({
             onClick={() => !loading && onClose()}
             disabled={loading}
             className="transition-colors rounded-[4px] p-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ color: "#8a8070" }}
+            style={{ color: "#665d50" }}
             onMouseEnter={(e) => {
               if (!loading) e.currentTarget.style.color = "#1a1714";
             }}
             onMouseLeave={(e) => {
-              if (!loading) e.currentTarget.style.color = "#8a8070";
+              if (!loading) e.currentTarget.style.color = "#665d50";
             }}
           >
             <X size={18} />
@@ -95,7 +85,7 @@ export default function DeleteIncidentConfirm({
               border: "1px solid #d32f2f",
             }}
           >
-            <AlertTriangle size={20} style={{ color: "#d32f2f", flexShrink: 0 }} />
+            <AlertTriangle size={20} style={{ color: "#b71c1c", flexShrink: 0 }} />
             <div>
               <p className="text-sm font-semibold mb-1" style={{ color: "#1a1714" }}>
                 Are you sure?
@@ -134,9 +124,9 @@ export default function DeleteIncidentConfirm({
               disabled={loading}
               className="flex-1 rounded-[4px] px-5 py-3 text-sm font-medium transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
-                background: loading ? "#8a8070" : "#d32f2f",
+                background: loading ? "#665d50" : "#d32f2f",
                 color: "white",
-                border: `1.5px solid ${loading ? "#8a8070" : "#d32f2f"}`,
+                border: `1.5px solid ${loading ? "#665d50" : "#d32f2f"}`,
               }}
               onMouseEnter={(e) => {
                 if (!loading) {
@@ -151,11 +141,10 @@ export default function DeleteIncidentConfirm({
                 }
               }}
             >
-              {loading ? "Deleting…" : "Delete incident"}
+              {loading ? <Busy>Deleting…</Busy> : "Delete incident"}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

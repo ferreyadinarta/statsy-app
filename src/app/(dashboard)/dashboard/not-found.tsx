@@ -13,7 +13,7 @@ export default function DashboardNotFound() {
             border: "2px solid #e8500a",
           }}
         >
-          <FileQuestion size={28} strokeWidth={2.5} style={{ color: "#e8500a" }} />
+          <FileQuestion size={28} strokeWidth={2.5} style={{ color: "#b83a06" }} />
         </div>
 
         <h1
@@ -32,14 +32,14 @@ export default function DashboardNotFound() {
 
         <p
           className="mb-8 mx-auto text-base"
-          style={{ color: "#8a8070", lineHeight: 1.65, maxWidth: "30ch" }}
+          style={{ color: "#665d50", lineHeight: 1.65, maxWidth: "30ch" }}
         >
           This page doesn&apos;t exist or you don&apos;t have access to it.
         </p>
 
         <Link
           href="/dashboard"
-          className="flex items-center justify-center w-full h-12 rounded-[4px] text-sm font-bold no-underline transition-colors duration-150 bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#e8500a] hover:border-[#e8500a]"
+          className="flex items-center justify-center w-full h-12 rounded-[4px] text-sm font-bold no-underline transition-colors duration-150 bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#b83a06] hover:border-[#b83a06]"
           style={{ boxShadow: "3px 3px 0 #1a1714" }}
         >
           Go to dashboard

@@ -20,12 +20,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.9,
     },
-    {
-      url: "https://statsy.page/demo",
-      lastModified: new Date(),
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    },
     ...posts.map((post) => ({
       url: `https://statsy.page/blog/${post.slug}`,
       lastModified: new Date(post.date),

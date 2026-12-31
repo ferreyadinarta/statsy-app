@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserPlan } from "@/lib/plan";
+import { isOwnDomain } from "@/lib/domains";
 import { getUserFromRequest } from "@/lib/auth";
 
 function getVercelApiBase() {
@@ -52,7 +54,7 @@ export async function POST(req: NextRequest) {
 
   const cleanDomain = domain.trim().toLowerCase().replace(/^https?:\/\//, "");
 
-  if (!isValidDomain(cleanDomain)) {
+  if (!isValidDomain(cleanDomain) || isOwnDomain(cleanDomain)) {
     return NextResponse.json(
       { error: "Invalid domain. Enter something like status.yoursite.com. No http://, no trailing slash." },
       { status: 400 }
@@ -101,7 +103,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Save to DB
-  const { error: updateError } = await supabase
+  const { error: updateError } = await createServiceClient()
     .from("status_pages")
     .update({ custom_domain: cleanDomain })
     .eq("id", status_page_id)

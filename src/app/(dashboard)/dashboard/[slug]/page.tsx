@@ -7,17 +7,18 @@ import StatusPageClient from "./StatusPageClient";
 import { getUserPlanAndGrace } from "@/lib/plan";
 import { getUserFromHeaders } from "@/lib/auth";
 import { getUptime } from "@/lib/uptime-server";
+import { getRecentOutages } from "@/lib/outages-server";
 import { getWebhookKind } from "@/lib/webhook-server";
 
 type PageProps = {
     params: Promise<{ slug: string }>;
-    searchParams: Promise<{ incident?: string | string[] }>;
+    searchParams: Promise<{ incident?: string | string[] ; state?: string | string[] }>;
 };
 
 export default async function StatusPageManagePage({ params, searchParams }: PageProps) {
     const { slug } = await params;
     // Outage emails link here with ?incident=<service name>.
-    const { incident: incidentParam } = await searchParams;
+    const { incident: incidentParam, state: incidentState } = await searchParams;
     const incidentService = typeof incidentParam === "string" ? incidentParam.slice(0, 100) : null;
     const user = await getUserFromHeaders();
     if (!user) redirect("/login");
@@ -63,9 +64,10 @@ export default async function StatusPageManagePage({ params, searchParams }: Pag
             .eq("status_page_id", page.id),
     ]);
 
-    const [uptime, webhookKind] = await Promise.all([
+    const [uptime, webhookKind, outages] = await Promise.all([
         getUptime((services ?? []).map((s) => s.id), daysToShow),
         getWebhookKind(page.id),
+        getRecentOutages(page.id, daysToShow),
     ]);
 
     return (
@@ -98,11 +100,11 @@ export default async function StatusPageManagePage({ params, searchParams }: Pag
                         Statsy
                     </span>
                     <span
-                        className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-[3px]"
+                        className="text-xs font-bold px-1.5 py-0.5 rounded-[3px]"
                         style={{
                             background: "rgba(232,80,10,0.1)",
                             border: "1px solid rgba(232,80,10,0.25)",
-                            color: "#e8500a",
+                            color: "#b83a06",
                         }}
                     >
                         Beta
@@ -142,21 +144,21 @@ export default async function StatusPageManagePage({ params, searchParams }: Pag
                     <div className="flex items-center gap-2 mb-4">
                         <Link
                             href="/dashboard"
-                            className="inline-flex items-center gap-1 no-underline text-[#8a8070] hover:text-[#e8500a] transition-colors"
+                            className="inline-flex items-center gap-1 no-underline text-[#665d50] hover:text-[#b83a06] transition-colors"
                         >
                             <ChevronLeft size={12} strokeWidth={2.5} />
-                            <span className="text-xs font-semibold uppercase tracking-[0.12em]">
+                            <span className="text-xs font-semibold">
                                 Dashboard
                             </span>
                         </Link>
-                        <span style={{ color: "#c4bfb4", fontSize: "10px" }}>
+                        <span style={{ color: "#665d50", fontSize: "12px" }}>
                             /
                         </span>
                         <span
-                            className="text-xs font-semibold uppercase tracking-[0.12em]"
-                            style={{ color: "#e8500a" }}
+                            className="text-xs font-semibold"
+                            style={{ color: "#b83a06" }}
                         >
-                            Status Page
+                            Status page
                         </span>
                     </div>
 
@@ -175,7 +177,7 @@ export default async function StatusPageManagePage({ params, searchParams }: Pag
                     </h1>
                     <Link
                         href={`/dashboard/${page.slug}/settings`}
-                        className="flex-shrink-0 text-sm font-semibold underline underline-offset-4 text-[#6b6358] hover:text-[#1a1714]"
+                        className="flex-shrink-0 text-sm font-semibold underline underline-offset-4 text-[#665d50] hover:text-[#1a1714]"
                     >
                         Settings
                     </Link>
@@ -190,8 +192,10 @@ export default async function StatusPageManagePage({ params, searchParams }: Pag
                     plan={plan}
                     graceInfo={graceInfo}
                     uptime={uptime}
+                    outages={outages}
                     hasWebhook={webhookKind !== null}
                     incidentService={incidentService}
+                    incidentSlow={incidentState === "slow"}
                 />
             </main>
 

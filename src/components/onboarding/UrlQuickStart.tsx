@@ -1,5 +1,6 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
 import { useId, useState } from "react";
 import { normalizeUrl } from "@/lib/slug";
 import PagePreview from "./PagePreview";
@@ -13,13 +14,14 @@ type Props = {
   secondaryLabel: string;
   onSecondary: () => void;
   showPreview?: boolean;
+  initialValue?: string;
 };
 
 export default function UrlQuickStart({
-  title, description, buttonLabel, onSubmit, secondaryLabel, onSecondary, showPreview = false,
+  title, description, buttonLabel, onSubmit, secondaryLabel, onSecondary, showPreview = false, initialValue = "",
 }: Props) {
   const inputId = useId();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialValue);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -52,11 +54,11 @@ export default function UrlQuickStart({
       >
         {title}
       </h2>
-      <p className="text-sm mt-2 mb-6 max-w-lg leading-relaxed" style={{ color: "#6b6358" }}>
+      <p className="text-sm mt-2 mb-6 max-w-lg leading-relaxed" style={{ color: "#665d50" }}>
         {description}
       </p>
       <form onSubmit={handleSubmit} noValidate className="max-w-xl">
-        <label htmlFor={inputId} className="block text-xs font-semibold uppercase tracking-[0.08em] mb-2" style={{ color: "#3d3830" }}>
+        <label htmlFor={inputId} className="block text-sm font-semibold mb-2" style={{ color: "#3d3830" }}>
           Website or API address
         </label>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -73,25 +75,25 @@ export default function UrlQuickStart({
             disabled={loading}
             aria-invalid={!!error}
             aria-describedby={error ? `${inputId}-error` : undefined}
-            className="flex-1 min-w-0 rounded-[4px] px-4 py-3 text-base bg-white placeholder:text-[#a39b8d] outline-none focus-visible:ring-2 focus-visible:ring-[#e8500a] disabled:opacity-60"
+            className="flex-1 min-w-0 rounded-[4px] px-4 py-3 text-base bg-white placeholder:text-[#7a7163] outline-none focus-visible:ring-2 focus-visible:ring-[#e8500a] disabled:opacity-60"
             style={{ border: `1.5px solid ${error ? "#d32f2f" : "#1a1714"}`, color: "#1a1714" }}
           />
           <button
             type="submit"
             disabled={loading}
-            className="rounded-[4px] px-6 py-3 text-sm font-semibold text-white bg-[#1a1714] hover:bg-[#c94008] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8500a]"
+            className="rounded-[4px] px-6 py-3 text-sm font-semibold text-white bg-[#1a1714] hover:bg-[#b83a06] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8500a]"
           >
-            {loading ? "Checking your site…" : buttonLabel}
+            {loading ? <Busy>Checking your site…</Busy> : buttonLabel}
           </button>
         </div>
-        <p id={`${inputId}-error`} role="alert" className="text-sm mt-2 empty:hidden" style={{ color: "#d32f2f" }}>
+        <p id={`${inputId}-error`} role="alert" className="text-sm mt-2 empty:hidden" style={{ color: "#b71c1c" }}>
           {error}
         </p>
       </form>
       <button
         type="button"
         onClick={onSecondary}
-        className="mt-5 text-sm underline underline-offset-2 cursor-pointer text-[#6b6358] hover:text-[#1a1714]"
+        className="mt-5 text-sm underline underline-offset-2 cursor-pointer text-[#665d50] hover:text-[#1a1714]"
       >
         {secondaryLabel}
       </button>

@@ -1,6 +1,8 @@
 const PING_TIMEOUT_MS = 5000;
+const MAX_REDIRECTS = 5;
 
-export type LookupHost = (hostname: string, family: 4 | 6) => Promise<string>;
+// Returns every address for the family; may throw or return [] when there are none.
+export type LookupHost = (hostname: string, family: 4 | 6) => Promise<string[]>;
 
 export type ProbeResult = {
   outcome: "up" | "down" | "blocked";
@@ -9,23 +11,34 @@ export type ProbeResult = {
   reason: string | null;
 };
 
-function isPrivateIp(ip: string): boolean {
-  // Unwrap IPv6-mapped IPv4 (::ffff:192.168.1.1)
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) ip = mapped[1];
+const PRIVATE_IPV4 = [
+  /^127\./,
+  /^10\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
+  /^0\./,
+];
 
-  if (ip === "::1" || ip === "::" || ip === "0:0:0:0:0:0:0:1") return true;
-  return [
-    /^127\./,
-    /^10\./,
-    /^172\.(1[6-9]|2\d|3[01])\./,
-    /^192\.168\./,
-    /^169\.254\./,
-    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-    /^0\./,
-    /^f[cd][0-9a-f]{2}:/i,
-    /^fe[89ab][0-9a-f]:/i,
-  ].some((re) => re.test(ip));
+export function isPrivateIp(ip: string): boolean {
+  if (!ip.includes(":")) return PRIVATE_IPV4.some((re) => re.test(ip));
+
+  let v6: string;
+  try {
+    // URL parsing gives one canonical form, so ::ffff:127.0.0.1 becomes ::ffff:7f00:1.
+    v6 = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  } catch {
+    return true;
+  }
+  if (v6 === "::1" || v6 === "::") return true;
+  // IPv4 inside IPv6: mapped, compatible and NAT64.
+  const embedded = v6.match(/^(?:::ffff:|::|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (embedded) {
+    const [high, low] = embedded.slice(1).map((part) => parseInt(part, 16));
+    return isPrivateIp([high >> 8, high & 255, low >> 8, low & 255].join("."));
+  }
+  return /^f[cd][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
 }
 
 function ipLiteral(hostname: string): string | null {
@@ -46,17 +59,11 @@ async function checkUrl(urlStr: string, lookupHost: LookupHost): Promise<UrlChec
   if (url.protocol !== "http:" && url.protocol !== "https:") return "blocked";
   const literal = ipLiteral(url.hostname);
   if (literal) return isPrivateIp(literal) ? "blocked" : "safe";
-  try {
-    let address: string;
-    try {
-      address = await lookupHost(url.hostname, 4);
-    } catch {
-      address = await lookupHost(url.hostname, 6);
-    }
-    return isPrivateIp(address) ? "blocked" : "safe";
-  } catch {
-    return "unresolvable";
-  }
+  // The request may use any record, so one private address blocks the host.
+  const lookups = await Promise.allSettled([lookupHost(url.hostname, 4), lookupHost(url.hostname, 6)]);
+  const addresses = lookups.flatMap((l) => (l.status === "fulfilled" ? l.value : []));
+  if (addresses.length === 0) return "unresolvable";
+  return addresses.some(isPrivateIp) ? "blocked" : "safe";
 }
 
 export async function probeUrl(
@@ -65,36 +72,62 @@ export async function probeUrl(
   ping: typeof fetch = fetch,
 ): Promise<ProbeResult> {
   const start = Date.now();
-  const urlCheck = await checkUrl(monitorUrl, lookupHost);
-  if (urlCheck === "blocked") {
-    return { outcome: "blocked", statusCode: null, responseTimeMs: null, reason: "private address" };
-  }
-  if (urlCheck === "unresolvable") {
-    return { outcome: "down", statusCode: null, responseTimeMs: Date.now() - start, reason: "domain not found" };
-  }
+  const down = (reason: string, statusCode: number | null = null): ProbeResult => ({
+    outcome: "down",
+    statusCode,
+    responseTimeMs: Date.now() - start,
+    reason,
+  });
 
+  // One timeout covers every DNS lookup and redirect.
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), PING_TIMEOUT_MS);
+  const timedOut = new Promise<never>((_, reject) => {
+    controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+  });
+  timedOut.catch(() => {});
+
+  let url = monitorUrl;
+  // Sites that set a cookie and redirect back would otherwise look like a loop.
+  const cookies = new Map<string, string>();
   try {
-    const res = await ping(monitorUrl, { method: "GET", signal: controller.signal, redirect: "manual" });
-    const responseTimeMs = Date.now() - start;
-    void res.body?.cancel().catch(() => {});
-    const isUp = res.ok || (res.status >= 300 && res.status < 400) || res.status === 401 || res.status === 403;
-    return {
-      outcome: isUp ? "up" : "down",
-      statusCode: res.status,
-      responseTimeMs,
-      reason: isUp ? null : `HTTP ${res.status}`,
-    };
+    for (let redirects = 0; ; redirects++) {
+      const urlCheck = await Promise.race([checkUrl(url, lookupHost), timedOut]);
+      if (urlCheck === "blocked") {
+        return redirects > 0
+          ? down("redirects to a private or unsupported address")
+          : { outcome: "blocked", statusCode: null, responseTimeMs: null, reason: "private address" };
+      }
+      if (urlCheck === "unresolvable") return down("domain not found");
+
+      const res = await ping(url, {
+        method: "GET",
+        signal: controller.signal,
+        redirect: "manual",
+        ...(cookies.size > 0 ? { headers: { Cookie: [...cookies.values()].join("; ") } } : {}),
+      });
+      void res.body?.cancel().catch(() => {});
+
+      const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (location) {
+        if (redirects === MAX_REDIRECTS) return down("too many redirects", res.status);
+        if (!URL.canParse(location, url)) return down("invalid redirect", res.status);
+        const next = new URL(location, url);
+        if (next.origin !== new URL(url).origin) cookies.clear();
+        else for (const cookie of res.headers.getSetCookie()) cookies.set(cookie.split("=")[0], cookie.split(";")[0]);
+        url = next.href;
+        continue;
+      }
+
+      const isUp = res.status < 400 || res.status === 401 || res.status === 403;
+      return isUp
+        ? { outcome: "up", statusCode: res.status, responseTimeMs: Date.now() - start, reason: null }
+        : down(`HTTP ${res.status}`, res.status);
+    }
   } catch (err) {
-    const timedOut = err instanceof Error && err.name === "AbortError";
-    if (!timedOut) console.error("probe fetch error:", err);
-    return {
-      outcome: "down",
-      statusCode: null,
-      responseTimeMs: Date.now() - start,
-      reason: timedOut ? "no response within 5 seconds" : "connection failed",
-    };
+    if (controller.signal.aborted) return down("no response within 5 seconds");
+    console.error("probe fetch error:", err);
+    return down("connection failed");
   } finally {
     clearTimeout(timeoutId);
   }

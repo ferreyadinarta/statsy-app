@@ -27,13 +27,14 @@ type Incident = {
 type Props = {
   incident: Incident;
   isOwner?: boolean;
+  isNew?: boolean;
   onDeleted?: (id: string) => void;
   onUpdated?: (id: string, newStatus: IncidentStatus, update: IncidentUpdate) => void;
 };
 
 const statusColors = {
-  investigating: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#e8500a" },
-  identified: { bg: "rgba(251,140,0,0.08)", border: "#fb8c00", text: "#fb8c00" },
+  investigating: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#b83a06" },
+  identified: { bg: "rgba(251,140,0,0.08)", border: "#fb8c00", text: "#8f5200" },
   monitoring: { bg: "#e8f5ee", border: "#1a7a4a", text: "#1a7a4a" },
   resolved: { bg: "#e8f5ee", border: "#1a7a4a", text: "#1a7a4a" },
 };
@@ -65,7 +66,7 @@ function formatDate(dateString: string): string {
   });
 }
 
-export default function IncidentCard({ incident, isOwner = false, onDeleted, onUpdated }: Props) {
+export default function IncidentCard({ incident, isOwner = false, isNew = false, onDeleted, onUpdated }: Props) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -78,7 +79,7 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
   return (
     <>
       <div
-        className="rounded-[4px] overflow-hidden"
+        className={`rounded-[4px] overflow-hidden ${isNew ? "row-enter" : ""}`}
         style={{
           border: "1.5px solid #1a1714",
           background: "white",
@@ -97,8 +98,8 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
             <div className="flex-1 min-w-0">
               <div className="mb-2">
                 <span
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold uppercase tracking-wider"
-                  style={{ background: colors.border, color: "white" }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold"
+                  style={{ background: colors.text, color: "white" }}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-white" />
                   {statusLabels[incident.status]}
@@ -117,7 +118,7 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
               </h3>
               <span
                 className="text-xs font-medium mt-1 block"
-                style={{ color: "#8a8070" }}
+                style={{ color: "#665d50" }}
               >
                 Posted {formatDate(incident.created_at)}
               </span>
@@ -129,15 +130,15 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
                 {incident.status !== "resolved" && (
                   <button
                     onClick={() => setShowUpdateModal(true)}
-                    className="px-4 py-2 rounded-[4px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-[4px] text-sm font-bold transition-colors cursor-pointer"
                     style={{
                       background: "#1a1714",
                       border: "1.5px solid #1a1714",
                       color: "#f5f2eb",
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background = "#e8500a";
-                      e.currentTarget.style.borderColor = "#e8500a";
+                      e.currentTarget.style.background = "#b83a06";
+                      e.currentTarget.style.borderColor = "#b83a06";
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.background = "#1a1714";
@@ -153,7 +154,7 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
                   style={{
                     background: "white",
                     border: "1.5px solid #e4dfd4",
-                    color: "#8a8070",
+                    color: "#665d50",
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = "#d32f2f";
@@ -161,7 +162,7 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.borderColor = "#e4dfd4";
-                    e.currentTarget.style.color = "#8a8070";
+                    e.currentTarget.style.color = "#665d50";
                   }}
                   title="Delete incident"
                 >
@@ -189,7 +190,7 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
           <div className="px-6 py-6">
             <div className="flex items-center justify-between mb-5">
               <h4
-                className="text-xs font-bold uppercase tracking-[0.12em]"
+                className="text-xs font-bold"
                 style={{ color: "#1a1714" }}
               >
                 Updates
@@ -235,7 +236,7 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
                       <div>
                         <div className="flex items-center gap-2.5 mb-2.5 flex-wrap">
                           <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-bold uppercase tracking-wide"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-bold"
                             style={{
                               background: updateColors.bg,
                               color: updateColors.text,
@@ -245,7 +246,7 @@ export default function IncidentCard({ incident, isOwner = false, onDeleted, onU
                             <span className="w-1.5 h-1.5 rounded-full" style={{ background: updateColors.text }} />
                             {statusLabels[update.status]}
                           </span>
-                          <span className="text-xs font-semibold" style={{ color: "#8a8070" }}>
+                          <span className="text-xs font-semibold" style={{ color: "#665d50" }}>
                             {formatDate(update.created_at)}
                           </span>
                         </div>

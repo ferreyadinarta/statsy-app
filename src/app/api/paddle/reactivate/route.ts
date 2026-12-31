@@ -1,7 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getUserFromRequest } from "@/lib/auth";
+
+function getServiceClient() {
+    return createServiceClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    );
+}
 
 export async function POST(req: NextRequest) {
     const user = getUserFromRequest(req);
@@ -72,7 +80,7 @@ export async function POST(req: NextRequest) {
         );
     }
 
-    await supabase
+    await getServiceClient()
         .from("subscriptions")
         .update({ status: "active" })
         .eq("user_id", user.id);

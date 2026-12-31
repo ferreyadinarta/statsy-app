@@ -1,5 +1,6 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
 import { useState } from "react";
 
 interface SubscribeFormProps {
@@ -86,7 +87,7 @@ export default function SubscribeForm({ statusPageId }: SubscribeFormProps) {
       {/* Right — form or success */}
       {message?.type === "success" ? (
         <span className="text-sm font-medium" style={{ color: "#1a7a4a" }}>
-          ✓ You're subscribed
+          ✓ You&apos;re subscribed
         </span>
       ) : (
         <form
@@ -103,7 +104,7 @@ export default function SubscribeForm({ statusPageId }: SubscribeFormProps) {
               style={{
                 width: "220px",
                 padding: "7px 12px",
-                border: `1.5px solid ${message?.type === "error" ? "#d32f2f" : "#e4dfd4"}`,
+                border: `1.5px solid ${message?.type === "error" ? "#d32f2f" : "#8a8070"}`,
                 borderRadius: "4px",
                 fontSize: "0.8rem",
                 background: "#faf9f6",
@@ -117,7 +118,7 @@ export default function SubscribeForm({ statusPageId }: SubscribeFormProps) {
               disabled={loading}
               style={{
                 padding: "7px 14px",
-                background: loading ? "#8a8070" : "#1a1714",
+                background: loading ? "#665d50" : "#1a1714",
                 color: "#f5f2eb",
                 border: "1.5px solid #1a1714",
                 borderRadius: "4px",
@@ -130,8 +131,8 @@ export default function SubscribeForm({ statusPageId }: SubscribeFormProps) {
               }}
               onMouseEnter={(e) => {
                 if (!loading) {
-                  e.currentTarget.style.background = "#e8500a";
-                  e.currentTarget.style.borderColor = "#e8500a";
+                  e.currentTarget.style.background = "#b83a06";
+                  e.currentTarget.style.borderColor = "#b83a06";
                 }
               }}
               onMouseLeave={(e) => {
@@ -141,11 +142,11 @@ export default function SubscribeForm({ statusPageId }: SubscribeFormProps) {
                 }
               }}
             >
-              {loading ? "..." : "Notify me"}
+              {loading ? <Busy>Sending…</Busy> : "Notify me"}
             </button>
           </div>
           {message?.type === "error" && (
-            <span className="text-xs" style={{ color: "#d32f2f" }}>
+            <span className="text-xs" style={{ color: "#b71c1c" }}>
               {message.text}
             </span>
           )}

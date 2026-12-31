@@ -3,18 +3,30 @@ import { NextRequest, NextResponse } from "next/server";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Mail scanners open links, so opening one only asks.
 export async function GET(req: NextRequest) {
+  const token = req.nextUrl.searchParams.get("token") ?? "";
+  if (!UUID_REGEX.test(token)) return invalidLink();
+  return new NextResponse(
+    renderPage("Unsubscribe?", "You'll stop getting emails about this status page.", token),
+    { status: 200, headers: { "Content-Type": "text/html" } },
+  );
+}
+
+function invalidLink() {
+  return new NextResponse(
+    renderPage("Invalid link", "This unsubscribe link is invalid."),
+    { status: 400, headers: { "Content-Type": "text/html" } },
+  );
+}
+
+export async function POST(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token");
 
   // Reject missing or non-UUID tokens immediately — prevents brute-force enumeration.
   // Always return the same success page for valid-format tokens regardless of whether
   // the token existed, to prevent timing-based token discovery.
-  if (!token || !UUID_REGEX.test(token)) {
-    return new NextResponse(
-      renderPage("Invalid link", "This unsubscribe link is invalid."),
-      { status: 400, headers: { "Content-Type": "text/html" } },
-    );
-  }
+  if (!token || !UUID_REGEX.test(token)) return invalidLink();
 
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -46,8 +58,9 @@ export async function GET(req: NextRequest) {
   );
 }
 
-function renderPage(title: string, message: string): string {
+function renderPage(title: string, message: string, confirmToken?: string): string {
   const isSuccess = title === "Unsubscribed";
+  const isQuestion = confirmToken !== undefined;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -57,7 +70,8 @@ function renderPage(title: string, message: string): string {
   <title>${title} - Statsy</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a1714'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e8500a'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23e8500a' stroke-width='3' opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%23e8500a' stroke-width='2' opacity='0.25'/%3E%3C%2Fsvg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,900&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -102,8 +116,8 @@ function renderPage(title: string, message: string): string {
       margin-bottom: 10px;
     }
     p {
-      color: #8a8070;
-      font-size: 0.9rem;
+      color: #665d50;
+      font-size: 1rem;
       line-height: 1.6;
       margin-bottom: 32px;
     }
@@ -116,16 +130,18 @@ function renderPage(title: string, message: string): string {
       font-size: 0.85rem;
       font-weight: 600;
       text-decoration: none;
+      border: 0;
+      cursor: pointer;
       font-family: inherit;
       margin-bottom: 20px;
     }
     .powered {
       font-size: 0.75rem;
-      color: #c4bfb4;
+      color: #665d50;
       display: block;
     }
     .powered a {
-      color: #e8500a;
+      color: #b83a06;
       text-decoration: none;
       font-weight: 600;
     }
@@ -133,10 +149,12 @@ function renderPage(title: string, message: string): string {
 </head>
 <body>
   <div class="card">
-    <div class="icon">${isSuccess ? "✓" : "✕"}</div>
+    ${isQuestion ? "" : `<div class="icon">${isSuccess ? "✓" : "✕"}</div>`}
     <h1>${title}</h1>
     <p>${message}</p>
-    <a href="https://statsy.page" class="btn">Back to Statsy →</a>
+    ${isQuestion
+      ? `<form method="post" action="/api/unsubscribe?token=${confirmToken}"><button class="btn" type="submit">Unsubscribe</button></form>`
+      : `<a href="https://statsy.page" class="btn">Go to Statsy</a>`}
     <span class="powered">
       Powered by <a href="https://statsy.page">Statsy</a> - status pages for everyone
     </span>

@@ -56,7 +56,7 @@ export default function SetupChecklist({ slug, hasMonitoring, hasWebhook, onAddM
   }
 
   const actionClass =
-    "text-sm font-semibold underline underline-offset-2 cursor-pointer text-[#c94008] hover:text-[#1a1714] flex-shrink-0";
+    "text-sm font-semibold underline underline-offset-2 cursor-pointer text-[#b83a06] hover:text-[#1a1714] flex-shrink-0";
   const steps = [
     {
       done: hasMonitoring,
@@ -87,11 +87,11 @@ export default function SetupChecklist({ slug, hasMonitoring, hasWebhook, onAddM
       <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: "1.5px solid #e4dfd4" }}>
         <h2 className="text-base font-black" style={{ fontFamily: "var(--font-head)", letterSpacing: "-0.02em" }}>
           Finish setting up{" "}
-          <span className="font-medium text-sm" style={{ color: "#6b6358" }}>
+          <span className="font-medium text-sm ml-1" style={{ color: "#665d50", fontFamily: "var(--font-body)", letterSpacing: 0 }}>
             {steps.filter((s) => s.done).length} of {steps.length}
           </span>
         </h2>
-        <button type="button" onClick={dismiss} aria-label="Hide setup steps" className="p-1 cursor-pointer text-[#6b6358] hover:text-[#1a1714]">
+        <button type="button" onClick={dismiss} aria-label="Hide setup steps" className="p-1 cursor-pointer text-[#665d50] hover:text-[#1a1714]">
           <X size={16} />
         </button>
       </div>
@@ -105,8 +105,8 @@ export default function SetupChecklist({ slug, hasMonitoring, hasWebhook, onAddM
               {step.done && <Check size={12} strokeWidth={3} aria-label="Done" />}
             </span>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold" style={{ color: step.done ? "#6b6358" : "#1a1714" }}>{step.title}</p>
-              {!step.done && <p className="text-sm break-words" style={{ color: "#6b6358" }}>{step.detail}</p>}
+              <p className="text-sm font-semibold" style={{ color: step.done ? "#665d50" : "#1a1714" }}>{step.title}</p>
+              {!step.done && <p className="text-sm break-words text-pretty" style={{ color: "#665d50" }}>{step.detail}</p>}
             </div>
             {!step.done && step.action}
           </li>

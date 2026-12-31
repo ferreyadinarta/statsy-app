@@ -24,10 +24,8 @@ function serviceRoleKey(): string | undefined {
   }
 }
 
-async function lookupHost(hostname: string, family: 4 | 6): Promise<string> {
-  const [address] = await Deno.resolveDns(hostname, family === 4 ? "A" : "AAAA");
-  if (!address) throw new Error(`No ${family === 4 ? "A" : "AAAA"} record for ${hostname}`);
-  return address;
+function lookupHost(hostname: string, family: 4 | 6): Promise<string[]> {
+  return Deno.resolveDns(hostname, family === 4 ? "A" : "AAAA");
 }
 
 Deno.serve(async (req) => {

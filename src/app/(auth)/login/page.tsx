@@ -1,5 +1,7 @@
 "use client";
 
+import { startNavProgress } from "@/components/ui/NavProgress";
+import Busy from "@/components/ui/Busy";
 import { useState, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -55,11 +57,18 @@ function LoginForm() {
 
     if (error) {
       setLoading(false);
-      setAuthError("Invalid email or password.");
+      setAuthError(
+        error.code === "email_not_confirmed"
+          ? "Confirm your email first. Open the link we sent you, or sign up again to get a new one."
+          : error.code === "invalid_credentials"
+            ? "That email and password don't match."
+            : "Couldn't log you in. Please try again.",
+      );
       return;
     }
 
     // Stays in the loading state until the dashboard replaces this page.
+    startNavProgress();
     router.push(nextPath);
     router.refresh();
   }
@@ -87,12 +96,6 @@ function LoginForm() {
             Statsy
           </span>
         </div>
-        <span
-          className="text-xs font-medium tracking-[0.06em] uppercase text-center"
-          style={{ color: "#8a8070" }}
-        >
-          Status pages for everyone
-        </span>
       </Link>
 
       <div
@@ -117,7 +120,7 @@ function LoginForm() {
           >
             Welcome back
           </h1>
-          <p className="mt-1 text-sm" style={{ color: "#8a8070" }}>
+          <p className="mt-1 text-sm" style={{ color: "#665d50" }}>
             Log in to your Statsy account.
           </p>
         </div>
@@ -131,7 +134,7 @@ function LoginForm() {
             <p
               className="text-sm px-4 py-2.5 rounded-[4px]"
               style={{
-                color: "#e8500a",
+                color: "#b83a06",
                 background: "rgba(232,80,10,0.06)",
                 border: "1.5px solid rgba(232,80,10,0.2)",
               }}
@@ -141,12 +144,14 @@ function LoginForm() {
           )}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              htmlFor="login-email"
+              className="text-sm font-semibold"
               style={{ color: "#3d3830" }}
             >
               Email
             </label>
             <input
+              id="login-email"
               type="email"
               value={email}
               onChange={(e) => {
@@ -155,9 +160,9 @@ function LoginForm() {
               }}
               autoFocus
               placeholder="you@yoursite.com"
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4]"
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163]"
               style={{
-                border: `1.5px solid ${fieldErrors.email ? "#e8500a" : "#e4dfd4"}`,
+                border: `1.5px solid ${fieldErrors.email ? "#b71c1c" : "#8a8070"}`,
                 color: "#1a1714",
                 fontFamily: "var(--font-body)",
               }}
@@ -165,11 +170,11 @@ function LoginForm() {
                 if (!fieldErrors.email) e.target.style.borderColor = "#1a1714";
               }}
               onBlur={(e) => {
-                if (!fieldErrors.email) e.target.style.borderColor = "#e4dfd4";
+                if (!fieldErrors.email) e.target.style.borderColor = "#8a8070";
               }}
             />
             {fieldErrors.email && (
-              <p className="text-xs" style={{ color: "#e8500a" }}>
+              <p role="alert" className="text-xs" style={{ color: "#b71c1c" }}>
                 {fieldErrors.email}
               </p>
             )}
@@ -178,24 +183,26 @@ function LoginForm() {
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <label
-                className="text-xs font-semibold uppercase tracking-[0.08em]"
+                htmlFor="login-password"
+                className="text-sm font-semibold"
                 style={{ color: "#3d3830" }}
               >
                 Password
               </label>
               <Link
                 href="/forgot-password"
-                tabIndex={-1}
                 className="text-xs font-medium"
-                style={{ color: "#8a8070" }}
+                style={{ color: "#665d50" }}
                 onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#8a8070")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
               >
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
               <input
+                id="login-password"
+                autoComplete="current-password"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => {
@@ -203,9 +210,9 @@ function LoginForm() {
                   setFieldErrors((prev) => ({ ...prev, password: undefined }));
                 }}
                 placeholder="Your password"
-                className="w-full rounded-[4px] px-4 py-3 pr-11 text-sm outline-none bg-white placeholder:text-[#c4bfb4]"
+                className="w-full rounded-[4px] px-4 py-3 pr-11 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163]"
                 style={{
-                  border: `1.5px solid ${fieldErrors.password ? "#e8500a" : "#e4dfd4"}`,
+                  border: `1.5px solid ${fieldErrors.password ? "#b71c1c" : "#8a8070"}`,
                   color: "#1a1714",
                   fontFamily: "var(--font-body)",
                 }}
@@ -215,22 +222,23 @@ function LoginForm() {
                 }}
                 onBlur={(e) => {
                   if (!fieldErrors.password)
-                    e.target.style.borderColor = "#e4dfd4";
+                    e.target.style.borderColor = "#8a8070";
                 }}
               />
               <button
                 type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors cursor-pointer"
-                style={{ color: "#c4bfb4" }}
+                className="absolute right-0 top-0 h-full w-11 flex items-center justify-center transition-colors cursor-pointer"
+                style={{ color: "#665d50" }}
                 onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#c4bfb4")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
             {fieldErrors.password && (
-              <p className="text-xs" style={{ color: "#e8500a" }}>
+              <p role="alert" className="text-xs" style={{ color: "#b71c1c" }}>
                 {fieldErrors.password}
               </p>
             )}
@@ -267,10 +275,10 @@ function LoginForm() {
           </label> */}
 
           {authError && (
-            <p
+            <p role="alert"
               className="text-sm px-4 py-2.5 rounded-[4px]"
               style={{
-                color: "#e8500a",
+                color: "#b83a06",
                 background: "rgba(232,80,10,0.06)",
                 border: "1.5px solid rgba(232,80,10,0.2)",
               }}
@@ -291,8 +299,8 @@ function LoginForm() {
             }}
             onMouseEnter={(e) => {
               if (!loading) {
-                e.currentTarget.style.background = "#e8500a";
-                e.currentTarget.style.borderColor = "#e8500a";
+                e.currentTarget.style.background = "#b83a06";
+                e.currentTarget.style.borderColor = "#b83a06";
               }
             }}
             onMouseLeave={(e) => {
@@ -300,17 +308,17 @@ function LoginForm() {
               e.currentTarget.style.borderColor = "#1a1714";
             }}
           >
-            {loading ? "Logging in…" : "Log in →"}
+            {loading ? <Busy>Logging in…</Busy> : "Log in"}
           </button>
 
-          <OAuthButtons />
+          <OAuthButtons next={nextPath} />
         </form>
 
         <div
           className="px-8 py-5 text-center"
           style={{ borderTop: "1.5px solid #e4dfd4" }}
         >
-          <p className="text-sm" style={{ color: "#8a8070" }}>
+          <p className="text-sm" style={{ color: "#665d50" }}>
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
@@ -323,7 +331,7 @@ function LoginForm() {
         </div>
       </div>
 
-      <style>{`@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }`}</style>
+      
     </div>
   );
 }

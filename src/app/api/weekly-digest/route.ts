@@ -2,10 +2,14 @@ import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { sendWeeklyDigestEmail } from "@/lib/email";
 import { hasOptedOut, unsubscribeUrl } from "@/lib/email-preferences";
+import { totalDowntimeMs } from "@/lib/outages";
+import { getRecentOutagesForPages } from "@/lib/outages-server";
 import { getUptime } from "@/lib/uptime-server";
 
 // Run once weekly via cron-job.org — Monday 9:00 AM UTC.
 // Same CRON_SECRET as run-checks.
+// Emails are spaced out to stay under Resend's rate limit.
+export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
     const auth = req.headers.get("authorization");
@@ -18,7 +22,8 @@ export async function GET(req: NextRequest) {
         process.env.SUPABASE_SERVICE_ROLE_KEY!,
     );
 
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const now = Date.now();
+    const weekStart = now - 7 * 24 * 60 * 60 * 1000;
 
     // Fetch all status pages with their services and recent incidents
     const { data: pages, error } = await supabase
@@ -31,7 +36,8 @@ export async function GET(req: NextRequest) {
             services (id, name, status),
             incidents (id, status, created_at)
         `)
-        .gte("incidents.created_at", sevenDaysAgo);
+        // Older incidents still open count for this week too.
+        .or(`created_at.gte.${new Date(weekStart).toISOString()},status.neq.resolved`, { referencedTable: "incidents" });
 
     if (error || !pages) {
         console.error("weekly-digest: failed to fetch pages", error);
@@ -62,10 +68,13 @@ export async function GET(req: NextRequest) {
         if (user?.email && !hasOptedOut(user)) emailMap.set(uid, user.email);
     });
 
-    const uptime = await getUptime(
-        activePages.flatMap((p) => (p.services as { id: string }[]).map((s) => s.id)),
-        7,
-    );
+    const [uptime, outages] = await Promise.all([
+        getUptime(
+            activePages.flatMap((p) => (p.services as { id: string }[]).map((s) => s.id)),
+            7,
+        ),
+        getRecentOutagesForPages(activePages.map((p) => p.id), 7),
+    ]);
 
     // Send digests
     const sends = await Promise.allSettled(
@@ -77,6 +86,7 @@ export async function GET(req: NextRequest) {
                 const services = (page.services as { id: string; name: string; status: "operational" | "degraded" | "outage" }[]);
                 const incidents = (page.incidents as { id: string; status: string; created_at: string }[]);
                 const incidentCount = incidents.length;
+                const pageOutages = outages.filter((o) => o.status_page_id === page.id);
 
                 return {
                     name: page.name,
@@ -85,9 +95,12 @@ export async function GET(req: NextRequest) {
                         name: s.name,
                         status: s.status,
                         uptimePct: uptime[s.id]?.uptimePct ?? null,
+                        measuredDays: uptime[s.id]?.measuredDays ?? 0,
                         avgResponseMs: uptime[s.id]?.avgResponseMs ?? null,
                     })),
                     incidentCount,
+                    outageCount: pageOutages.length,
+                    downtimeMs: totalDowntimeMs(pageOutages, weekStart, now),
                 };
             });
 

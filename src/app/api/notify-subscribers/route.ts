@@ -3,7 +3,9 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { sendIncidentNotification } from "@/lib/email";
 import { getUserPlan } from "@/lib/plan";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest } from "@/lib/auth";
+
+// Emails go out in spaced batches.
+export const maxDuration = 120;
 
 // Service role client bypasses RLS to read subscribers
 function getServiceClient() {
@@ -30,12 +32,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing fields." }, { status: 400 });
   }
 
-  const user = getUserFromRequest(req);
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
-
-  const supabase = await createClient();
 
   const { data: page } = await supabase
     .from("status_pages")
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!subscribers || subscribers.length === 0) {
-    return NextResponse.json({ sent: 0 });
+    return NextResponse.json({ sent: 0, failed: 0 });
   }
 
   const emails = subscribers.map((s) => s.email);
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
 
   const ownerPlan = await getUserPlan(page.user_id);
 
-  await sendIncidentNotification({
+  const { sent, failed } = await sendIncidentNotification({
     to: emails,
     pageSlug: page.slug,
     pageName: page.name,
@@ -89,5 +90,5 @@ export async function POST(req: NextRequest) {
     isPro: ownerPlan === "pro",
   });
 
-  return NextResponse.json({ sent: emails.length });
+  return NextResponse.json({ sent, failed });
 }

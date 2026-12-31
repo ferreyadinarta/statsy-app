@@ -15,21 +15,20 @@ export async function POST(request: NextRequest) {
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
 
-  const redirectTo = `${process.env.NEXT_PUBLIC_APP_URL}/callback?next=/reset-password`;
-
   const { data, error } = await supabaseAdmin.auth.admin.generateLink({
     type: "recovery",
     email,
-    options: { redirectTo },
   });
 
   // Always return 200 to avoid leaking which emails are registered
   if (error) {
     console.error("[reset-password] generateLink error:", error.message);
-  } else if (data?.properties?.action_link) {
+  } else if (data?.properties?.hashed_token) {
+    // Supabase's own link returns tokens our server callback can't read.
+    const params = new URLSearchParams({ token_hash: data.properties.hashed_token, type: "recovery", next: "/reset-password" });
     await sendPasswordResetEmail({
       to: email,
-      resetLink: data.properties.action_link,
+      resetLink: `${process.env.NEXT_PUBLIC_APP_URL}/callback?${params}`,
     });
   }
 

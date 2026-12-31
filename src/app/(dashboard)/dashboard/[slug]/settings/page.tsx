@@ -7,6 +7,7 @@ import { getUserPlan } from "@/lib/plan";
 import SettingsClient from "./SettingsClient";
 import { getUserFromHeaders } from "@/lib/auth";
 import { getWebhookKind } from "@/lib/webhook-server";
+import PageDetailsCard from "./PageDetailsCard";
 import AlertWebhookCard from "./AlertWebhookCard";
 
 type PageProps = {
@@ -63,11 +64,11 @@ export default async function SettingsPage({ params }: PageProps) {
                         Statsy
                     </span>
                     <span
-                        className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-[3px]"
+                        className="text-xs font-bold px-1.5 py-0.5 rounded-[3px]"
                         style={{
                             background: "rgba(232,80,10,0.1)",
                             border: "1px solid rgba(232,80,10,0.25)",
-                            color: "#e8500a",
+                            color: "#b83a06",
                         }}
                     >
                         Beta
@@ -108,17 +109,17 @@ export default async function SettingsPage({ params }: PageProps) {
                     <div className="flex items-center gap-2 mb-2">
                         <Link
                             href={`/dashboard/${slug}`}
-                            className="inline-flex items-center gap-1 no-underline text-[#8a8070] hover:text-[#e8500a] transition-colors"
+                            className="inline-flex items-center gap-1 no-underline text-[#665d50] hover:text-[#b83a06] transition-colors"
                         >
                             <ChevronLeft size={12} strokeWidth={2.5} />
-                            <span className="text-xs font-semibold uppercase tracking-[0.12em]">
-                                Status Page
+                            <span className="text-xs font-semibold">
+                                Status page
                             </span>
                         </Link>
-                        <span style={{ color: "#c4bfb4", fontSize: "10px" }}>/</span>
+                        <span style={{ color: "#665d50", fontSize: "12px" }}>/</span>
                         <span
-                            className="text-xs font-semibold uppercase tracking-[0.12em]"
-                            style={{ color: "#e8500a" }}
+                            className="text-xs font-semibold"
+                            style={{ color: "#b83a06" }}
                         >
                             Settings
                         </span>
@@ -137,6 +138,7 @@ export default async function SettingsPage({ params }: PageProps) {
                 </div>
 
                 <div className="flex flex-col gap-6">
+                    <PageDetailsCard key={`${page.name}:${page.slug}`} page={page} />
                     <AlertWebhookCard pageId={page.id} initialKind={await getWebhookKind(page.id)} />
                     <SettingsClient page={page} plan={plan} />
                 </div>

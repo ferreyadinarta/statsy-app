@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest } from "@/lib/auth";
 import { postToWebhook, webhookKind } from "@/lib/monitoring/webhooks";
 
 function getServiceClient() {
@@ -11,10 +10,11 @@ function getServiceClient() {
   );
 }
 
-async function getOwnedPage(req: NextRequest, pageId: unknown) {
-  const user = getUserFromRequest(req);
-  if (!user || typeof pageId !== "string") return null;
+async function getOwnedPage(pageId: unknown) {
+  if (typeof pageId !== "string") return null;
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
   const { data } = await supabase
     .from("status_pages")
     .select("id, name")
@@ -26,7 +26,7 @@ async function getOwnedPage(req: NextRequest, pageId: unknown) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  const page = await getOwnedPage(req, body?.status_page_id);
+  const page = await getOwnedPage(body?.status_page_id);
   if (!page) return NextResponse.json({ error: "Status page not found." }, { status: 404 });
 
   const url = typeof body.url === "string" ? body.url.trim() : "";
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const page = await getOwnedPage(req, req.nextUrl.searchParams.get("status_page_id"));
+  const page = await getOwnedPage(req.nextUrl.searchParams.get("status_page_id"));
   if (!page) return NextResponse.json({ error: "Status page not found." }, { status: 404 });
   const { error } = await getServiceClient().from("alert_webhooks").delete().eq("status_page_id", page.id);
   if (error) {

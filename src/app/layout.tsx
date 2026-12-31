@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import NavProgress from "@/components/ui/NavProgress";
 import { Toaster } from "@/components/ui/toaster";
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
     metadataBase: new URL("https://statsy.page"),
-    title: "Statsy - Status Pages for Everyone",
+    title: "Statsy: status pages with built-in uptime monitoring",
     description:
-        "Simple, affordable status pages for developers and small teams.",
+        "Paste your URL and get a status page that updates itself when your site goes down.",
     icons: {
         icon: "/statsy-logo.png",
     },
@@ -33,12 +34,18 @@ export default function RootLayout({
                     crossOrigin="anonymous"
                 />
                 <link
-                    href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap"
+                    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&display=swap"
+                    rel="stylesheet"
+                />
+                {/* Cabinet Grotesk is on Fontshare, not Google Fonts. */}
+                <link
+                    href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800,900&display=swap"
                     rel="stylesheet"
                 />
             </head>
             <body className="min-h-full flex flex-col overflow-x-hidden">
                 {children}
+                <NavProgress />
                 <Toaster />
                 <Analytics />
             </body>

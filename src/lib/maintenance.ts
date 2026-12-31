@@ -148,16 +148,18 @@ export async function notifyMaintenance(
     unsubscribeTokens,
   };
 
-  if (opts.kind === "scheduled") await sendMaintenanceScheduled(payload);
-  else if (opts.kind === "cancelled") await sendMaintenanceCancelled(payload);
-  else await sendMaintenanceCompleted(payload);
-  return to.length;
+  const send = opts.kind === "scheduled"
+    ? sendMaintenanceScheduled
+    : opts.kind === "cancelled" ? sendMaintenanceCancelled : sendMaintenanceCompleted;
+  return (await send(payload)).sent;
 }
 
 // Reconciles stored state to time-derived state and fires the completion email.
 // Returns counts for logging. Uses the service-role client (RLS bypassed).
+// Pass `sendLater` to collect the emails instead of sending them here.
 export async function processMaintenanceTransitions(
   serviceClient: SupabaseClient,
+  sendLater?: (() => Promise<unknown>)[],
 ): Promise<{ started: number; completed: number; emailed: number }> {
   const now = new Date();
 
@@ -193,7 +195,7 @@ export async function processMaintenanceTransitions(
       }
       started++;
     } else if (action.type === "to_completed") {
-      const { error } = await serviceClient
+      const { data: changed, error } = await serviceClient
         .from("maintenance_windows")
         .update({
           state: "completed",
@@ -201,26 +203,31 @@ export async function processMaintenanceTransitions(
           completed_at: now.toISOString(),
           notified_completed: true,
         })
-        .eq("id", row.id);
+        .eq("id", row.id)
+        .eq("state", row.state)
+        .select("id");
       // Not saved, so the next run will try again. Emailing now could send the
       // same email on every run.
       if (error) {
         console.error("maintenance completion update error:", error);
         continue;
       }
+      // Another run already completed this window and sent the email.
+      if (!changed?.length) continue;
       completed++;
 
       // Completion email is best-effort: a mail failure must not break the
       // cron loop or other windows. The row is already marked completed, so it
       // won't be reprocessed regardless.
       if (!row.notified_completed) {
-        try {
-          const { data: page } = await serviceClient
-            .from("status_pages")
-            .select("slug, name")
-            .eq("id", row.status_page_id)
-            .single();
-          if (page) {
+        const send = async () => {
+          try {
+            const { data: page } = await serviceClient
+              .from("status_pages")
+              .select("slug, name")
+              .eq("id", row.status_page_id)
+              .single();
+            if (!page) return;
             emailed += await notifyMaintenance(serviceClient, {
               kind: "completed",
               statusPageId: row.status_page_id,
@@ -231,10 +238,12 @@ export async function processMaintenanceTransitions(
               startsAt: row.starts_at,
               endsAt: row.ends_at,
             });
+          } catch (e) {
+            console.error("maintenance completion email error:", e);
           }
-        } catch (e) {
-          console.error("maintenance completion email error:", e);
-        }
+        };
+        if (sendLater) sendLater.push(send);
+        else await send();
       }
     }
   }

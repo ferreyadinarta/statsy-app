@@ -42,7 +42,7 @@
   --bg3:      #e4dfd4;
   --ink:      #1a1714;
   --ink2:     #3d3830;
-  --muted:    #8a8070;
+  --text-muted: #665d50;
   --orange:   #e8500a;
   --green:    #1a7a4a;
   --green-bg: #e8f5ee;
@@ -59,7 +59,7 @@
   --secondary:            #ede9e0;
   --secondary-foreground: #1a1714;
   --muted:                #ede9e0;
-  --muted-foreground:     #8a8070;
+  --muted-foreground:     #665d50;
   --accent:               #e4dfd4;
   --accent-foreground:    #1a1714;
   --destructive:          #e8500a;
@@ -100,6 +100,76 @@
 @keyframes blink {
   0%, 100% { opacity: 1; }
   50%      { opacity: 0.3; }
+}
+
+/* Motion: only feedback, state changes and page loads. */
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes panel-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes panel-out { to { opacity: 0; transform: translateY(6px) scale(0.99); } }
+@keyframes row-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.5); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes nav-grow {
+  from { transform: scaleX(0); }
+  15%  { transform: scaleX(0.35); }
+  to   { transform: scaleX(0.92); }
+}
+
+.modal-overlay {
+  background: rgba(26, 23, 20, 0.5);
+  animation: fade-in 160ms ease-out;
+}
+.modal-panel {
+  border: 1.5px solid #1a1714;
+  box-shadow: 6px 6px 0 #1a1714;
+  animation: panel-in 240ms var(--ease-out-expo);
+}
+.modal-overlay[data-closing] {
+  pointer-events: none;
+  animation: fade-out 130ms ease-in forwards;
+}
+.modal-overlay[data-closing] .modal-panel {
+  animation: panel-out 130ms ease-in forwards;
+}
+
+.row-enter { animation: row-in 260ms var(--ease-out-expo); }
+.pop-in { animation: pop-in 160ms var(--ease-out-expo); }
+
+.spinner {
+  width: 0.9em;
+  height: 0.9em;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+/* The short delay keeps fast page changes from flashing. */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 110;
+  height: 3px;
+  background: #e8500a;
+  transform-origin: left;
+  pointer-events: none;
+  animation: nav-grow 8s ease-out 120ms both;
+}
+.nav-progress-done {
+  animation: fade-out 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-panel, .row-enter, .pop-in { animation-name: fade-in; }
+  .modal-overlay[data-closing] .modal-panel { animation-name: fade-out; }
+  .spinner { animation: blink 1.6s ease-in-out infinite; }
+  .nav-progress:not(.nav-progress-done) { animation: fade-in 200ms ease-out 120ms both; }
+  button:active:not(:disabled) { translate: none; }
 }
 
 /* Blog article body — markdown rendering */
@@ -228,6 +298,33 @@
   margin: 2.5rem 0;
 }
 
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border: 1.5px solid #1a1714;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, color 150ms ease-out, translate 100ms ease-out;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #1a1714; color: #f5f2eb; }
+  .btn-primary:hover:not(:disabled) { background: #b83a06; border-color: #b83a06; }
+  .btn-secondary { background: white; color: #1a1714; }
+  .btn-secondary:hover:not(:disabled) { background: #ede9e0; }
+  @media (pointer: coarse) {
+    .btn { min-height: 2.75rem; }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -242,7 +339,19 @@
     font-size: 16px;
     line-height: 1.6;
   }
+  :focus-visible {
+    outline: 2px solid #1a1714;
+    outline-offset: 2px;
+  }
+  button {
+    transition: translate 100ms ease-out;
+  }
+  button:active:not(:disabled) {
+    translate: 0 1px;
+  }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-head);
+    /* Tight tracking also squeezes the gaps between words. */
+    word-spacing: 0.06em;
   }
 }

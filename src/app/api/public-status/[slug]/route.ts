@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserPlan, PLAN_LIMITS } from "@/lib/plan";
 import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
@@ -57,7 +57,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const supabase = await createClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
+  const supabase = createPublicClient({ fetch: createTimeoutFetch(PUBLIC_DB_LIMITS) });
 
   const { data: page, error: pageError } = await supabase
     .from("status_pages")

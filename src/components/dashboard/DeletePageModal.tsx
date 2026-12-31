@@ -1,5 +1,7 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import { useState } from "react";
 import { X, AlertTriangle } from "lucide-react";
 
@@ -27,19 +29,7 @@ export default function DeletePageModal({ page, onClose, onConfirm, isLoading = 
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.5)" }}
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md bg-white rounded-[4px]"
-        style={{
-          border: "1.5px solid #1a1714",
-          boxShadow: "6px 6px 0 #1a1714",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal label="Delete status page" onClose={onClose} busy={loading}>
         {/* Header */}
         <div
           className="flex items-center justify-between px-8 pt-7 pb-6"
@@ -58,9 +48,9 @@ export default function DeletePageModal({ page, onClose, onConfirm, isLoading = 
           <button
             onClick={onClose}
             className="transition-colors rounded-[4px] p-1 cursor-pointer"
-            style={{ color: "#8a8070" }}
+            style={{ color: "#665d50" }}
             onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "#8a8070")}
+            onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
           >
             <X size={18} />
           </button>
@@ -84,7 +74,7 @@ export default function DeletePageModal({ page, onClose, onConfirm, isLoading = 
             >
               {page.name}
             </p>
-            <p className="text-xs mt-0.5" style={{ color: "#8a8070" }}>
+            <p className="text-xs mt-0.5" style={{ color: "#665d50" }}>
               {page.slug}.statsy.page
             </p>
           </div>
@@ -99,7 +89,7 @@ export default function DeletePageModal({ page, onClose, onConfirm, isLoading = 
           >
             <AlertTriangle
               size={20}
-              style={{ color: "#d32f2f", flexShrink: 0 }}
+              style={{ color: "#b71c1c", flexShrink: 0 }}
             />
             <div>
               <p
@@ -161,11 +151,10 @@ export default function DeletePageModal({ page, onClose, onConfirm, isLoading = 
                 }
               }}
             >
-              {loading ? "Deleting..." : "Delete page"}
+              {loading ? <Busy>Deleting…</Busy> : "Delete page"}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

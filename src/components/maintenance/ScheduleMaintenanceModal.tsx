@@ -1,4 +1,6 @@
 "use client";
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import DiscardConfirmModal from "@/components/ui/DiscardConfirmModal";
 import { useState } from "react";
 import { X, Check, Plus } from "lucide-react";
@@ -131,16 +133,7 @@ export default function ScheduleMaintenanceModal({
 
   return (
     <>
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.5)" }}
-      onClick={handleClose}
-    >
-      <div
-        className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-[4px]"
-        style={{ border: "1.5px solid #1a1714", boxShadow: "6px 6px 0 #1a1714" }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal label={editing ? "Edit maintenance" : "Schedule maintenance"} onClose={handleClose} busy={submitting} size="xl">
         {/* Header */}
         <div
           className="flex items-center justify-between px-8 pt-7 pb-6"
@@ -159,9 +152,9 @@ export default function ScheduleMaintenanceModal({
           <button
             onClick={handleClose}
             className="transition-colors rounded-[4px] p-1 cursor-pointer"
-            style={{ color: "#8a8070" }}
+            style={{ color: "#665d50" }}
             onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "#8a8070")}
+            onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
           >
             <X size={18} />
           </button>
@@ -171,7 +164,7 @@ export default function ScheduleMaintenanceModal({
         <form onSubmit={handleSubmit} noValidate className="px-8 py-6 flex flex-col gap-5">
           {/* Title */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "#3d3830" }}>
+            <label className="text-sm font-semibold" style={{ color: "#3d3830" }}>
               Title
             </label>
             <input
@@ -182,16 +175,16 @@ export default function ScheduleMaintenanceModal({
                 setFieldErrors((prev) => ({ ...prev, title: undefined }));
               }}
               placeholder="e.g. Database upgrade"
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4]"
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163]"
               style={{
-                border: `1.5px solid ${fieldErrors.title ? "#d32f2f" : "#e4dfd4"}`,
+                border: `1.5px solid ${fieldErrors.title ? "#d32f2f" : "#8a8070"}`,
                 color: "#1a1714",
               }}
               maxLength={200}
               autoFocus
             />
             {fieldErrors.title && (
-              <span className="text-xs" style={{ color: "#d32f2f" }}>
+              <span className="text-xs" style={{ color: "#b71c1c" }}>
                 {fieldErrors.title}
               </span>
             )}
@@ -199,7 +192,7 @@ export default function ScheduleMaintenanceModal({
 
           {/* Description */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "#3d3830" }}>
+            <label className="text-sm font-semibold" style={{ color: "#3d3830" }}>
               Description (optional)
             </label>
             <textarea
@@ -207,8 +200,8 @@ export default function ScheduleMaintenanceModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What will happen and the expected impact..."
               rows={4}
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4] resize-none"
-              style={{ border: "1.5px solid #e4dfd4", color: "#1a1714" }}
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163] resize-none"
+              style={{ border: "1.5px solid #8a8070", color: "#1a1714" }}
               maxLength={1000}
             />
           </div>
@@ -217,7 +210,7 @@ export default function ScheduleMaintenanceModal({
           <div className="flex flex-col gap-2">
             <div className="grid grid-cols-2 gap-3 items-start">
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "#3d3830" }}>
+                <label className="text-sm font-semibold" style={{ color: "#3d3830" }}>
                   Starts
                 </label>
                 <input
@@ -228,20 +221,20 @@ export default function ScheduleMaintenanceModal({
                     setStartsAt(e.target.value);
                     setFieldErrors((prev) => ({ ...prev, startsAt: undefined, endsAt: undefined }));
                   }}
-                  className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white"
+                  className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714]"
                   style={{
-                    border: `1.5px solid ${fieldErrors.startsAt ? "#d32f2f" : "#e4dfd4"}`,
+                    border: `1.5px solid ${fieldErrors.startsAt ? "#d32f2f" : "#8a8070"}`,
                     color: "#1a1714",
                   }}
                 />
                 {fieldErrors.startsAt && (
-                  <span className="text-xs" style={{ color: "#d32f2f" }}>
+                  <span className="text-xs" style={{ color: "#b71c1c" }}>
                     {fieldErrors.startsAt}
                   </span>
                 )}
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "#3d3830" }}>
+                <label className="text-sm font-semibold" style={{ color: "#3d3830" }}>
                   Ends
                 </label>
                 <input
@@ -252,20 +245,20 @@ export default function ScheduleMaintenanceModal({
                     setEndsAt(e.target.value);
                     setFieldErrors((prev) => ({ ...prev, endsAt: undefined }));
                   }}
-                  className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white"
+                  className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714]"
                   style={{
-                    border: `1.5px solid ${fieldErrors.endsAt ? "#d32f2f" : "#e4dfd4"}`,
+                    border: `1.5px solid ${fieldErrors.endsAt ? "#d32f2f" : "#8a8070"}`,
                     color: "#1a1714",
                   }}
                 />
                 {fieldErrors.endsAt && (
-                  <span className="text-xs" style={{ color: "#d32f2f" }}>
+                  <span className="text-xs" style={{ color: "#b71c1c" }}>
                     {fieldErrors.endsAt}
                   </span>
                 )}
               </div>
             </div>
-            <p className="text-xs" style={{ color: "#8a8070" }}>
+            <p className="text-xs" style={{ color: "#665d50" }}>
               Times are in your local timezone ({tzLabel()}).
             </p>
           </div>
@@ -273,10 +266,10 @@ export default function ScheduleMaintenanceModal({
           {/* Affected services */}
           {services.length > 0 && (
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "#3d3830" }}>
+              <label className="text-sm font-semibold" style={{ color: "#3d3830" }}>
                 Affected services
               </label>
-              <p className="text-xs -mt-1" style={{ color: "#8a8070" }}>
+              <p className="text-xs -mt-1" style={{ color: "#665d50" }}>
                 Tap to select. Leave empty if all systems are affected.
               </p>
               <div className="flex flex-wrap gap-2">
@@ -288,22 +281,22 @@ export default function ScheduleMaintenanceModal({
                       key={s.id}
                       onClick={() => toggleService(s.id)}
                       aria-pressed={on}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold cursor-pointer transition-colors"
                       style={{
                         border: on ? "1.5px solid #e8500a" : "1.5px dashed #c4bfb4",
                         background: on ? "rgba(232,80,10,0.08)" : "white",
-                        color: on ? "#e8500a" : "#8a8070",
+                        color: on ? "#b83a06" : "#665d50",
                       }}
                       onMouseEnter={(e) => {
                         if (!on) {
-                          e.currentTarget.style.borderColor = "#e8500a";
-                          e.currentTarget.style.color = "#e8500a";
+                          e.currentTarget.style.borderColor = "#b83a06";
+                          e.currentTarget.style.color = "#b83a06";
                         }
                       }}
                       onMouseLeave={(e) => {
                         if (!on) {
                           e.currentTarget.style.borderColor = "#c4bfb4";
-                          e.currentTarget.style.color = "#8a8070";
+                          e.currentTarget.style.color = "#665d50";
                         }
                       }}
                     >
@@ -338,14 +331,14 @@ export default function ScheduleMaintenanceModal({
               disabled={submitting}
               className="flex-1 rounded-[4px] px-4 py-3 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
-                background: submitting ? "#8a8070" : "#1a1714",
+                background: submitting ? "#665d50" : "#1a1714",
                 border: "1.5px solid #1a1714",
                 color: "#f5f2eb",
               }}
               onMouseEnter={(e) => {
                 if (!submitting) {
-                  e.currentTarget.style.background = "#e8500a";
-                  e.currentTarget.style.borderColor = "#e8500a";
+                  e.currentTarget.style.background = "#b83a06";
+                  e.currentTarget.style.borderColor = "#b83a06";
                 }
               }}
               onMouseLeave={(e) => {
@@ -355,12 +348,11 @@ export default function ScheduleMaintenanceModal({
                 }
               }}
             >
-              {submitting ? "Saving..." : editing ? "Save changes" : "Schedule"}
+              {submitting ? <Busy>Saving…</Busy> : editing ? "Save changes" : "Schedule"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
     <DiscardConfirmModal isOpen={showDiscard} onConfirm={onClose} onCancel={() => setShowDiscard(false)} />
     </>
   );

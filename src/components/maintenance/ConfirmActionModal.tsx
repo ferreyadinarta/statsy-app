@@ -1,5 +1,7 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import { X, AlertTriangle } from "lucide-react";
 
 export type ConfirmKind = "start" | "complete" | "cancel" | "delete";
@@ -52,16 +54,7 @@ export default function ConfirmActionModal({ kind, title, loading, onConfirm, on
   const confirmHover = c.destructive ? "#b71c1c" : "#e8500a";
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.5)" }}
-      onClick={() => !loading && onClose()}
-    >
-      <div
-        className="w-full max-w-md bg-white rounded-[4px]"
-        style={{ border: "1.5px solid #1a1714", boxShadow: "6px 6px 0 #1a1714" }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal label={c.confirm} onClose={onClose} busy={loading} stacked>
         <div
           className="flex items-center justify-between px-8 pt-7 pb-6"
           style={{ borderBottom: "1.5px solid #e4dfd4" }}
@@ -73,9 +66,9 @@ export default function ConfirmActionModal({ kind, title, loading, onConfirm, on
             onClick={() => !loading && onClose()}
             disabled={loading}
             className="transition-colors rounded-[4px] p-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ color: "#8a8070" }}
+            style={{ color: "#665d50" }}
             onMouseEnter={(e) => { if (!loading) e.currentTarget.style.color = "#1a1714"; }}
-            onMouseLeave={(e) => { if (!loading) e.currentTarget.style.color = "#8a8070"; }}
+            onMouseLeave={(e) => { if (!loading) e.currentTarget.style.color = "#665d50"; }}
           >
             <X size={18} />
           </button>
@@ -89,7 +82,7 @@ export default function ConfirmActionModal({ kind, title, loading, onConfirm, on
               border: `1px solid ${c.destructive ? "#d32f2f" : "#e4dfd4"}`,
             }}
           >
-            <AlertTriangle size={20} style={{ color: c.destructive ? "#d32f2f" : "#8a8070", flexShrink: 0 }} />
+            <AlertTriangle size={20} style={{ color: c.destructive ? "#b71c1c" : "#665d50", flexShrink: 0 }} />
             <p className="text-sm leading-relaxed" style={{ color: "#3d3830" }}>
               {c.body(title)}
             </p>
@@ -111,7 +104,7 @@ export default function ConfirmActionModal({ kind, title, loading, onConfirm, on
               onClick={onConfirm}
               disabled={loading}
               className="flex-1 rounded-[4px] px-5 py-3 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: loading ? "#8a8070" : confirmBg, color: "white", border: `1.5px solid ${loading ? "#8a8070" : confirmBg}` }}
+              style={{ background: loading ? "#665d50" : confirmBg, color: "white", border: `1.5px solid ${loading ? "#665d50" : confirmBg}` }}
               onMouseEnter={(e) => {
                 if (!loading) { e.currentTarget.style.background = confirmHover; e.currentTarget.style.borderColor = confirmHover; }
               }}
@@ -119,11 +112,10 @@ export default function ConfirmActionModal({ kind, title, loading, onConfirm, on
                 if (!loading) { e.currentTarget.style.background = confirmBg; e.currentTarget.style.borderColor = confirmBg; }
               }}
             >
-              {loading ? c.loadingLabel : c.confirm}
+              {loading ? <Busy>{c.loadingLabel}</Busy> : c.confirm}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

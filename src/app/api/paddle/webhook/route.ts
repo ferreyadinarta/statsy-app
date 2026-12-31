@@ -93,6 +93,41 @@ export async function POST(req: NextRequest) {
         return s;
     }
 
+    // Refunds and chargebacks arrive as adjustments, which carry no custom_data.
+    if (eventType === "adjustment.created" || eventType === "adjustment.updated") {
+        const revokes =
+            (data.action === "refund" || data.action === "chargeback") &&
+            data.status === "approved" &&
+            data.type !== "partial";
+        const subscriptionId = data.subscription_id as string | null;
+        if (!revokes || !subscriptionId) return NextResponse.json({ received: true });
+
+        // Matching on "pro" keeps a repeated event from emailing twice.
+        const { data: revoked, error } = await supabase
+            .from("subscriptions")
+            // Ends today: a cancelled plan otherwise runs to its period end.
+            .update({ plan: "free", status: "cancelled", current_period_end: new Date().toISOString() })
+            .eq("paddle_subscription_id", subscriptionId)
+            .eq("plan", "pro")
+            .select("user_id")
+            .maybeSingle();
+        if (error) {
+            console.error("Paddle refund update error:", error);
+            return NextResponse.json({ error: "DB error" }, { status: 500 });
+        }
+        if (revoked?.user_id) {
+            revalidateTag(`user-plan-${revoked.user_id}`, "seconds");
+            const { data: userData } = await supabase.auth.admin.getUserById(revoked.user_id);
+            const userEmail = userData?.user?.email;
+            if (userEmail) {
+                sendRefundAccessRevokedEmail({ to: userEmail }).catch((e) =>
+                    console.error("Failed to send refund email:", e),
+                );
+            }
+        }
+        return NextResponse.json({ received: true });
+    }
+
     if (!userId) {
         console.warn("Paddle webhook: no user_id in custom_data", eventType);
         return NextResponse.json({ received: true });
@@ -116,7 +151,7 @@ export async function POST(req: NextRequest) {
         if (incomingRank >= 0) {
             const { data: existingSub } = await supabase
                 .from("subscriptions")
-                .select("status")
+                .select("status, plan, paddle_subscription_id")
                 .eq("user_id", userId)
                 .single();
             const existingRank = STATUS_RANK[existingSub?.status ?? ""] ?? -1;
@@ -124,6 +159,10 @@ export async function POST(req: NextRequest) {
             // Allow other transitions (e.g. cancelled → trialing on resubscribe)
             if (existingSub && existingSub.status === "active" && mappedStatus === "trialing" && !isCancelScheduled) {
                 console.warn("Paddle webhook: skipping stale trialing event for active subscription", userId);
+                return NextResponse.json({ received: true });
+            }
+            // A refund already ended this plan, so scheduling its cancellation must not bring Pro back.
+            if (isCancelScheduled && existingSub?.plan === "free" && existingSub.paddle_subscription_id === paddleSubId) {
                 return NextResponse.json({ received: true });
             }
             void existingRank; // suppress unused warning
@@ -151,15 +190,17 @@ export async function POST(req: NextRequest) {
         if (eventType === "subscription.created" && mapStatus(statusRaw) === "trialing") {
             const { data: userData } = await supabase.auth.admin.getUserById(userId);
             const userEmail = userData?.user?.email;
+            const cycle = (data?.billing_cycle as { interval?: string } | undefined)?.interval;
+            const interval = cycle === "month" || cycle === "year" ? cycle : undefined;
             if (userEmail) {
-                sendTrialStartedEmail({ to: userEmail }).catch((e) =>
+                sendTrialStartedEmail({ to: userEmail, interval }).catch((e) =>
                     console.error("Failed to send trial started email:", e),
                 );
             }
         }
     }
 
-    if (eventType === "subscription.cancelled") {
+    if (eventType === "subscription.canceled") {
         const { error } = await supabase.from("subscriptions").upsert(
             {
                 user_id: userId,
@@ -177,34 +218,6 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "DB error" }, { status: 500 });
         }
         revalidateTag(`user-plan-${userId}`, "seconds");
-    }
-
-    // Refund: revoke Pro access immediately + notify user
-    if (eventType === "transaction.refunded") {
-        const transactionSubId = data?.subscription_id as string | null;
-        if (transactionSubId) {
-            const { data: sub } = await supabase
-                .from("subscriptions")
-                .select("user_id")
-                .eq("paddle_subscription_id", transactionSubId)
-                .single();
-
-            if (sub?.user_id) {
-                await supabase
-                    .from("subscriptions")
-                    .update({ plan: "free", status: "cancelled" })
-                    .eq("user_id", sub.user_id);
-                revalidateTag(`user-plan-${sub.user_id}`, "seconds");
-
-                const { data: userData } = await supabase.auth.admin.getUserById(sub.user_id);
-                const userEmail = userData?.user?.email;
-                if (userEmail) {
-                    sendRefundAccessRevokedEmail({ to: userEmail }).catch((e) =>
-                        console.error("Failed to send refund email:", e),
-                    );
-                }
-            }
-        }
     }
 
     return NextResponse.json({ received: true });

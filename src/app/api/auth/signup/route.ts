@@ -1,9 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeUrl } from "@/lib/slug";
 import { sendSignupConfirmationEmail } from "@/lib/email";
 
 export async function POST(request: NextRequest) {
-  const { email, password } = await request.json();
+  const { email, password, site, plan } = await request.json();
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Invalid email" }, { status: 400 });
@@ -29,17 +30,26 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error("[signup] generateLink error:", error.message);
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    const taken = error.code === "email_exists" || /already.*registered/i.test(error.message);
+    return NextResponse.json(
+      { error: taken ? "That email already has an account. Log in instead." : "Couldn't create your account. Please try again." },
+      { status: 400 },
+    );
   }
 
   const { hashed_token, verification_type } = data.properties;
   if (hashed_token && verification_type) {
     // Build direct callback URL with token_hash — bypasses Supabase's PKCE redirect
     // which would fail without a code verifier on admin-generated links
-    const confirmLink = `${process.env.NEXT_PUBLIC_APP_URL}/callback?token_hash=${hashed_token}&type=${verification_type}`;
-    const emailResult = await sendSignupConfirmationEmail({ to: email, confirmLink });
-    if (emailResult.error) {
-      console.error("[signup] Resend error:", emailResult.error);
+    const startUrl = typeof site === "string" ? normalizeUrl(site.slice(0, 300)) : null;
+    // The address travels in the link, so it works on another device too.
+    const next = plan === "pro" ? "/billing" : startUrl ? `/dashboard?site=${encodeURIComponent(startUrl)}` : "/dashboard";
+    const confirmLink = `${process.env.NEXT_PUBLIC_APP_URL}/callback?token_hash=${hashed_token}&type=${verification_type}&next=${encodeURIComponent(next)}`;
+    const sent = await sendSignupConfirmationEmail({ to: email, confirmLink })
+      .then((result) => !result?.error, () => false);
+    if (!sent) {
+      console.error("[signup] confirmation email failed");
+      return NextResponse.json({ error: "We couldn't send your confirmation email. Please try again." }, { status: 502 });
     }
   }
 

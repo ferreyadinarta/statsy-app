@@ -65,6 +65,20 @@ export function buildUptime(rows: DailyStat[], days: number, today: Date): Uptim
   return result;
 }
 
+export const MIN_CHART_DAYS = 5;
+
+// Starts the chart at the first measured day; too little history gives no chart.
+export function chartDays(days: UptimeDay[]): UptimeDay[] {
+  if (days.filter((d) => d.uptime !== null).length < MIN_CHART_DAYS) return [];
+  return days.slice(days.findIndex((d) => d.uptime !== null));
+}
+
+// Says how much history the number covers, so one good day never reads as 90.
+export function uptimeSpan(u: Pick<ServiceUptime, "days" | "measuredDays">): string {
+  if (u.measuredDays > 1) return `uptime over ${u.measuredDays} days`;
+  return u.days.at(-1)?.uptime != null ? "uptime today" : "uptime over 1 day";
+}
+
 export function uptimeColor(uptime: number | null): string {
   if (uptime === null) return "#e4dfd4";
   if (uptime >= 99) return "#1a7a4a";

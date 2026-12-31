@@ -2,15 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createTimeoutFetch, isTransientDbError, PUBLIC_DB_LIMITS } from "@/lib/supabase/resilience";
 import { unstable_cache } from "next/cache";
-import type { Plan, GraceInfo } from "@/lib/plan-shared";
+import { graceEndsAt, resolvePlan, type Plan, type GraceInfo, type SubscriptionInfo } from "@/lib/plan-shared";
 export type { Plan, GraceInfo } from "@/lib/plan-shared";
 export { PLAN_LIMITS } from "@/lib/plan-shared";
 
-type SubscriptionRow = {
-  plan: string;
-  status: string;
-  current_period_end: string | null;
-} | null;
+type SubscriptionRow = SubscriptionInfo | null;
 
 export type TrialInfo = {
   isTrialing: boolean;
@@ -53,32 +49,17 @@ function computePlanAndGrace(data: SubscriptionRow): { plan: Plan; graceInfo: Gr
     return { plan: "free", graceInfo: { inGrace: false, endsAt: null, daysLeft: 0 }, trialInfo: noTrial };
   }
 
-  let plan: Plan = "free";
+  const plan = resolvePlan(data);
   let graceInfo: GraceInfo = { inGrace: false, endsAt: null, daysLeft: 0 };
   let trialInfo: TrialInfo = noTrial;
+  const daysUntil = (end: Date) => Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400000));
 
-  if (data.plan === "pro" && (data.status === "active" || data.status === "trialing")) {
-    plan = "pro";
-    if (data.status === "trialing" && data.current_period_end) {
-      const endsAt = new Date(data.current_period_end);
-      const daysLeft = Math.max(0, Math.ceil((endsAt.getTime() - Date.now()) / 86400000));
-      trialInfo = { isTrialing: true, endsAt, daysLeft };
-    }
-  } else if (data.status === "cancelled" && data.current_period_end) {
-    if (new Date() < new Date(data.current_period_end)) plan = "pro";
+  if (plan === "pro" && data.status === "trialing" && data.current_period_end) {
+    const endsAt = new Date(data.current_period_end);
+    trialInfo = { isTrialing: true, endsAt, daysLeft: daysUntil(endsAt) };
   } else if (data.status === "past_due" && data.current_period_end) {
-    const graceEnd = new Date(data.current_period_end);
-    graceEnd.setDate(graceEnd.getDate() + 7);
-    const now = new Date();
-    if (now < graceEnd) {
-      plan = "pro";
-      const daysLeft = Math.ceil(
-        (graceEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
-      );
-      graceInfo = { inGrace: true, endsAt: graceEnd, daysLeft };
-    } else {
-      graceInfo = { inGrace: false, endsAt: graceEnd, daysLeft: 0 };
-    }
+    const endsAt = graceEndsAt(data.current_period_end);
+    graceInfo = { inGrace: plan === "pro", endsAt, daysLeft: daysUntil(endsAt) };
   }
 
   return { plan, graceInfo, trialInfo };

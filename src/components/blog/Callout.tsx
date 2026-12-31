@@ -20,7 +20,7 @@ export default function Callout({
       style={{ background: v.bg, border: `1.5px solid ${v.border}` }}
     >
       <div
-        className="text-[10px] font-bold uppercase tracking-[0.12em] mb-1.5"
+        className="text-xs font-bold mb-1.5"
         style={{ color: v.ink }}
       >
         {v.label}

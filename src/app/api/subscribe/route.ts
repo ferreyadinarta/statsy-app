@@ -78,10 +78,8 @@ export async function POST(req: NextRequest) {
 
   if (insertError) {
     if (insertError.code === "23505") {
-      return NextResponse.json(
-        { error: "This email is already subscribed." },
-        { status: 409, headers: CORS_HEADERS },
-      );
+      // Same answer as a new signup, so nobody can test who is on the list.
+      return NextResponse.json({ success: true }, { headers: CORS_HEADERS });
     }
     console.error("Subscribe insert error:", insertError);
     return NextResponse.json(

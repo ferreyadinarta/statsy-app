@@ -1,5 +1,7 @@
 "use client";
 
+import Modal from "@/components/ui/Modal";
+
 type Props = {
   isOpen: boolean;
   onConfirm: () => void;
@@ -9,23 +11,14 @@ type Props = {
 export default function DiscardConfirmModal({ isOpen, onConfirm, onCancel }: Props) {
   if (!isOpen) return null;
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.4)" }}
-      onClick={onCancel}
-    >
-      <div
-        className="w-full max-w-sm bg-white rounded-[4px] px-7 py-6"
-        style={{ border: "1.5px solid #1a1714", boxShadow: "6px 6px 0 #1a1714" }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal label="Discard changes?" onClose={onCancel} size="sm" stacked className="px-7 py-6">
         <h3
           className="text-lg font-black mb-1"
           style={{ fontFamily: "var(--font-head)", color: "#1a1714", letterSpacing: "-0.03em" }}
         >
           Discard changes?
         </h3>
-        <p className="text-sm mb-6" style={{ color: "#8a8070" }}>
+        <p className="text-sm mb-6" style={{ color: "#665d50" }}>
           Your unsaved input will be lost.
         </p>
         <div className="flex gap-3">
@@ -54,7 +47,6 @@ export default function DiscardConfirmModal({ isOpen, onConfirm, onCancel }: Pro
             Discard
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -68,7 +69,7 @@ export default function ForgotPasswordPage() {
                         </h1>
                         <p
                             className="mt-3 text-sm leading-relaxed"
-                            style={{ color: "#8a8070" }}
+                            style={{ color: "#665d50" }}
                         >
                             If{" "}
                             <strong style={{ color: "#1a1714" }}>
@@ -81,18 +82,18 @@ export default function ForgotPasswordPage() {
                         className="px-8 py-5 text-center"
                         style={{ borderTop: "1.5px solid #e4dfd4" }}
                     >
-                        <p className="text-sm text-[#8a8070]">
+                        <p className="text-sm text-[#665d50]">
                             Remember it?{" "}
                             <Link
                                 href="/login"
-                                className="font-semibold text-[#1a1714] hover:text-[#e8500a]"
+                                className="font-semibold text-[#1a1714] hover:text-[#b83a06]"
                             >
                                 Back to login
                             </Link>
                         </p>
                     </div>
                 </div>
-                <style>{`@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }`}</style>
+                
             </div>
         );
     }
@@ -122,7 +123,7 @@ export default function ForgotPasswordPage() {
                     >
                         Reset password
                     </h1>
-                    <p className="mt-1 text-sm" style={{ color: "#8a8070" }}>
+                    <p className="mt-1 text-sm" style={{ color: "#665d50" }}>
                         Enter your email and we&apos;ll send a reset link.
                     </p>
                 </div>
@@ -134,12 +135,14 @@ export default function ForgotPasswordPage() {
                 >
                     <div className="flex flex-col gap-2">
                         <label
-                            className="text-xs font-semibold uppercase tracking-[0.08em]"
+                            htmlFor="forgot-password-email"
+                            className="text-sm font-semibold"
                             style={{ color: "#3d3830" }}
                         >
                             Email
                         </label>
                         <input
+                            id="forgot-password-email"
                             type="email"
                             value={email}
                             autoFocus
@@ -148,9 +151,9 @@ export default function ForgotPasswordPage() {
                                 setEmailError(null);
                             }}
                             placeholder="you@yoursite.com"
-                            className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4]"
+                            className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163]"
                             style={{
-                                border: `1.5px solid ${emailError ? "#e8500a" : "#e4dfd4"}`,
+                                border: `1.5px solid ${emailError ? "#b71c1c" : "#8a8070"}`,
                                 color: "#1a1714",
                                 fontFamily: "var(--font-body)",
                             }}
@@ -160,11 +163,11 @@ export default function ForgotPasswordPage() {
                             }}
                             onBlur={(e) => {
                                 if (!emailError)
-                                    e.target.style.borderColor = "#e4dfd4";
+                                    e.target.style.borderColor = "#8a8070";
                             }}
                         />
                         {emailError && (
-                            <p className="text-xs" style={{ color: "#e8500a" }}>
+                            <p role="alert" className="text-xs" style={{ color: "#b71c1c" }}>
                                 {emailError}
                             </p>
                         )}
@@ -182,8 +185,8 @@ export default function ForgotPasswordPage() {
                         }}
                         onMouseEnter={(e) => {
                             if (!loading) {
-                                e.currentTarget.style.background = "#e8500a";
-                                e.currentTarget.style.borderColor = "#e8500a";
+                                e.currentTarget.style.background = "#b83a06";
+                                e.currentTarget.style.borderColor = "#b83a06";
                             }
                         }}
                         onMouseLeave={(e) => {
@@ -191,7 +194,7 @@ export default function ForgotPasswordPage() {
                             e.currentTarget.style.borderColor = "#1a1714";
                         }}
                     >
-                        {loading ? "Sending…" : "Send reset link →"}
+                        {loading ? <Busy>Sending…</Busy> : "Send reset link"}
                     </button>
                 </form>
 
@@ -199,18 +202,18 @@ export default function ForgotPasswordPage() {
                     className="px-8 py-5 text-center"
                     style={{ borderTop: "1.5px solid #e4dfd4" }}
                 >
-                    <p className="text-sm" style={{ color: "#8a8070" }}>
+                    <p className="text-sm" style={{ color: "#665d50" }}>
                         Remember it?{" "}
                         <Link
                             href="/login"
-                            className="font-semibold text-[#1a1714] hover:text-[#e8500a]"
+                            className="font-semibold text-[#1a1714] hover:text-[#b83a06]"
                         >
                             Back to login
                         </Link>
                     </p>
                 </div>
             </div>
-            <style>{`@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }`}</style>
+            
         </div>
     );
 }
@@ -238,12 +241,6 @@ function Logo() {
                     Statsy
                 </span>
             </div>
-            <span
-                className="text-xs font-medium tracking-[0.06em] uppercase text-center"
-                style={{ color: "#8a8070" }}
-            >
-                Status pages for everyone
-            </span>
         </Link>
     );
 }

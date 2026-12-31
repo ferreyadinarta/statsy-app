@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   const type = VALID_OTP_TYPES.includes(rawType as EmailOtpType)
     ? (rawType as EmailOtpType)
     : null;
-  const rawNext = searchParams.get("next") ?? "/dashboard";
+  const rawNext = searchParams.get("next") || (await cookies()).get("statsy_next")?.value || "/dashboard";
   // Only allow relative paths — block open redirects like //evil.com or https://evil.com
   const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/dashboard";
 

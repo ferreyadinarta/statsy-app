@@ -1,4 +1,6 @@
 "use client";
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import DiscardConfirmModal from "@/components/ui/DiscardConfirmModal";
 import { JSX, useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -34,7 +36,7 @@ function CustomSelect({ value, onChange, options }: {
         <span>{selected?.label}</span>
         <ChevronDown
           size={14}
-          style={{ color: "#8a8070", transform: open ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }}
+          style={{ color: "#665d50", transform: open ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }}
         />
       </button>
       {open && (
@@ -74,8 +76,8 @@ function InfoTooltip({ text }: { text: string }) {
       onMouseLeave={() => setVisible(false)}
     >
       <span
-        className="flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold cursor-default select-none"
-        style={{ background: "#e4dfd4", color: "#8a8070" }}
+        className="flex items-center justify-center w-4 h-4 rounded-full text-xs font-bold cursor-default select-none"
+        style={{ background: "#e4dfd4", color: "#665d50" }}
       >
         ?
       </span>
@@ -187,7 +189,7 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
 
     if (!res.ok) {
       setLoading(false);
-      showError("Failed To Edit Service. Please try again.");
+      showError("Couldn't save the service. Please try again.");
       return;
     }
 
@@ -224,31 +226,19 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
       value: "degraded",
       label: "Degraded",
       icon: <AlertCircle size={16} />,
-      color: "#e8500a",
+      color: "#b83a06",
     },
     {
       value: "outage",
       label: "Outage",
       icon: <XCircle size={16} />,
-      color: "#d32f2f",
+      color: "#b71c1c",
     },
   ];
 
   return (
     <>
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.5)" }}
-      onClick={handleClose}
-    >
-      <div
-        className="w-full max-w-md bg-white rounded-[4px]"
-        style={{
-          border: "1.5px solid #1a1714",
-          boxShadow: "6px 6px 0 #1a1714",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal label="Edit service" onClose={handleClose} busy={loading}>
         {/* Header */}
         <div
           className="flex items-center justify-between px-8 pt-7 pb-6"
@@ -267,9 +257,9 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
           <button
             onClick={handleClose}
             className="transition-colors rounded-[4px] p-1 cursor-pointer"
-            style={{ color: "#8a8070" }}
+            style={{ color: "#665d50" }}
             onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "#8a8070")}
+            onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
           >
             <X size={18} />
           </button>
@@ -284,12 +274,14 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
           {/* Name */}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              htmlFor="edit-service-modal-service-name"
+              className="text-sm font-semibold"
               style={{ color: "#3d3830" }}
             >
               Service name
             </label>
             <input
+              id="edit-service-modal-service-name"
               type="text"
               value={name}
               onChange={(e) => {
@@ -297,15 +289,15 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
                 setFieldErrors((prev) => ({ ...prev, name: undefined }));
               }}
               placeholder="e.g. API, Website, Dashboard"
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4]"
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163]"
               style={{
-                border: `1.5px solid ${fieldErrors.name ? "#d32f2f" : "#e4dfd4"}`,
+                border: `1.5px solid ${fieldErrors.name ? "#d32f2f" : "#8a8070"}`,
                 color: "#1a1714",
               }}
               autoFocus
             />
             {fieldErrors.name && (
-              <span className="text-xs" style={{ color: "#d32f2f" }}>
+              <span className="text-xs" style={{ color: "#b71c1c" }}>
                 {fieldErrors.name}
               </span>
             )}
@@ -314,15 +306,17 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
           {/* Monitor URL */}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em] flex items-center gap-2"
+              htmlFor="edit-service-modal-monitor-url"
+              className="text-sm font-semibold flex items-center gap-2"
               style={{ color: "#3d3830" }}
             >
               Monitor URL
-              <span className="text-[10px] font-medium normal-case tracking-normal px-1.5 py-0.5 rounded-[3px]" style={{ background: "#f5f2eb", color: "#8a8070", border: "1px solid #e4dfd4" }}>
+              <span className="text-xs font-medium normal-case tracking-normal px-1.5 py-0.5 rounded-[3px]" style={{ background: "#f5f2eb", color: "#665d50", border: "1px solid #e4dfd4" }}>
                 optional
               </span>
             </label>
             <input
+              id="edit-service-modal-monitor-url"
               ref={monitorUrlRef}
               type="text"
               inputMode="url"
@@ -332,16 +326,16 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
                 setFieldErrors((prev) => ({ ...prev, monitor_url: undefined }));
               }}
               placeholder="https://yourapp.com/health"
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4]"
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163]"
               style={{
-                border: `1.5px solid ${fieldErrors.monitor_url ? "#d32f2f" : "#e4dfd4"}`,
+                border: `1.5px solid ${fieldErrors.monitor_url ? "#d32f2f" : "#8a8070"}`,
                 color: "#1a1714",
               }}
             />
             {fieldErrors.monitor_url ? (
-              <span className="text-xs" style={{ color: "#d32f2f" }}>{fieldErrors.monitor_url}</span>
+              <span className="text-xs" style={{ color: "#b71c1c" }}>{fieldErrors.monitor_url}</span>
             ) : (
-              <span className="text-xs" style={{ color: "#8a8070" }}>Statsy will ping this URL to auto-update status</span>
+              <span className="text-xs" style={{ color: "#665d50" }}>Statsy will ping this URL to auto-update status</span>
             )}
           </div>
 
@@ -351,7 +345,7 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
               {plan === "pro" && (
                 <div className="flex flex-col gap-1.5 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "#3d3830" }}>
+                    <label className="text-sm font-semibold" style={{ color: "#3d3830" }}>
                       Check interval
                     </label>
                     <InfoTooltip text="How often Statsy pings your URL to check its status." />
@@ -365,7 +359,7 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
               )}
               <div className="flex flex-col gap-1.5 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "#3d3830" }}>
+                  <label className="text-sm font-semibold" style={{ color: "#3d3830" }}>
                     Degraded after
                   </label>
                   <InfoTooltip text="If response is slower than this for 2 checks in a row, status becomes Degraded." />
@@ -382,7 +376,7 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
           {/* Status */}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              className="text-sm font-semibold"
               style={{ color: "#3d3830" }}
             >
               Status
@@ -466,8 +460,8 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
               }}
               onMouseEnter={(e) => {
                 if (!loading) {
-                  e.currentTarget.style.background = "#e8500a";
-                  e.currentTarget.style.borderColor = "#e8500a";
+                  e.currentTarget.style.background = "#b83a06";
+                  e.currentTarget.style.borderColor = "#b83a06";
                 }
               }}
               onMouseLeave={(e) => {
@@ -477,12 +471,11 @@ export default function EditServiceModal({ service, plan, onClose, onSuccess, fo
                 }
               }}
             >
-              {loading ? "Saving..." : "Save changes"}
+              {loading ? <Busy>Saving…</Busy> : "Save changes"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
     <DiscardConfirmModal isOpen={showDiscard} onConfirm={onClose} onCancel={() => setShowDiscard(false)} />
     </>
   );

@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 
 export const runtime = "nodejs";
 export const alt = "Status Page";
@@ -10,7 +10,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export default async function OGImage({ params }: Props) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data: page } = await supabase
     .from("status_pages")
     .select("name")
@@ -46,13 +46,11 @@ export default async function OGImage({ params }: Props) {
           />
           <span
             style={{
-              fontSize: 20,
-              color: "#8a8070",
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
+              fontSize: 28,
+              color: "#a89d8c",
             }}
           >
-            Status Page
+            Status page
           </span>
         </div>
 
@@ -89,15 +87,6 @@ export default async function OGImage({ params }: Props) {
             }}
           >
             Statsy
-          </span>
-          <span
-            style={{
-              fontSize: 18,
-              color: "#8a8070",
-              marginLeft: 4,
-            }}
-          >
-            - Status pages for everyone
           </span>
         </div>
       </div>

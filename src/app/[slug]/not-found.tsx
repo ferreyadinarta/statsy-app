@@ -15,7 +15,7 @@ export default function NotFound() {
           <FileQuestion
             size={32}
             strokeWidth={2.5}
-            style={{ color: "#e8500a" }}
+            style={{ color: "#b83a06" }}
           />
         </div>
         <h1
@@ -35,7 +35,7 @@ export default function NotFound() {
         </p>
         <Link
           href="https://statsy.page"
-          className="inline-flex items-center gap-2 rounded-[4px] px-5 py-2.5 text-sm font-bold no-underline transition-all bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#e8500a] hover:border-[#e8500a]"
+          className="inline-flex items-center gap-2 rounded-[4px] px-5 py-2.5 text-sm font-bold no-underline transition-all bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#b83a06] hover:border-[#b83a06]"
           style={{
             boxShadow: "2px 2px 0 #1a1714",
           }}

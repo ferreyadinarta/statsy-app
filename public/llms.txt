@@ -1,31 +1,29 @@
 # Statsy
 
-> Free status pages with automated uptime monitoring. The affordable alternative to StatusPage.io, Better Stack, and Instatus, built for indie developers and small teams.
+> Hosted status pages with built-in uptime monitoring, for solo developers and small SaaS teams. Paste a URL and Statsy creates the page and the first monitor.
 
-Statsy is a status page SaaS. Users create a public status page in minutes, add services with monitoring URLs, and Statsy automatically pings each service on a schedule (every 5 minutes on Free, down to every minute on Pro) to detect outages, slow responses, and timeouts. Subscribers get email alerts on status changes.
+Statsy checks each URL on a schedule: every 5 minutes on Free, every minute on Pro. A failed check is repeated about a minute later, and after two failed checks in a row the service is marked as an outage. A response slower than 3 seconds twice in a row is marked as degraded by default. The status page updates itself, the owner gets an email on outage and recovery, and subscribers get an email too. Outages can also be posted to Slack or Discord on both plans.
 
-## Key Pages
+## Key pages
 
-- [Marketing landing](https://statsy.page): Features, pricing, FAQ
-- [Sign up](https://statsy.page/signup): Free account, no credit card
-- [Log in](https://statsy.page/login): Existing user login
+- [Home](https://statsy.page): how it works, pricing, common questions
+- [Sign up](https://statsy.page/signup): the Free plan needs no card
 - [Live example](https://status.statsy.page): Statsy's own status page
+- [Blog](https://statsy.page/blog): guides on status pages, monitoring and incident updates
+- [Terms, privacy and refunds](https://statsy.page/terms)
 
-## Public Status Pages
+## Public status pages
 
-Each user's status page lives at `{slug}.statsy.page` (e.g. `acme.statsy.page`) or a custom domain on paid plans. These pages are public and indexable. They show real-time service health, uptime history, and incident updates.
+Each page lives at `{slug}.statsy.page`, or on a custom domain on Pro. It shows the current state of each service, uptime history, incident updates and scheduled maintenance.
 
 ## Pricing
 
-- **Free** ($0): 1 page, 3 services, 50 subscribers, 7-day incident history, 5-min monitoring, Statsy subdomain
-- **Pro** ($15/mo): 3 pages, 10 services, 500 subscribers, 90-day history, 1-min + custom monitoring intervals, custom domain, embeddable badge
+- **Free** ($0): 1 page, 3 services, 50 subscribers, 7 days of history, checks every 5 minutes, Slack and Discord alerts
+- **Pro** ($15 a month, or $144 a year): 3 pages, 10 services per page, 500 subscribers, 90 days of history, checks every minute, Slack and Discord alerts, custom domain, embeddable badge. 14-day trial.
 
-## Differentiators
+## What Statsy does not do
 
-- Free plan includes automated URL monitoring, a public status page, and email alerts to subscribers
-- No credit card required
-- Setup in minutes
-- Built for small teams and indie devs, not enterprises (no SMS, Slack, webhook or on-call alerting)
+No SMS, phone calls, on-call schedules or escalation. It does not collect logs or server metrics.
 
 ## Contact
 

@@ -44,11 +44,11 @@ export default async function BillingPage() {
             Statsy
           </span>
           <span
-            className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-[3px]"
+            className="text-xs font-bold px-1.5 py-0.5 rounded-[3px]"
             style={{
               background: "rgba(232,80,10,0.1)",
               border: "1px solid rgba(232,80,10,0.25)",
-              color: "#e8500a",
+              color: "#b83a06",
             }}
           >
             Beta
@@ -86,17 +86,17 @@ export default async function BillingPage() {
           <div className="flex items-center gap-2 mb-2">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 no-underline text-[#8a8070] hover:text-[#e8500a] transition-colors"
+              className="inline-flex items-center gap-1 no-underline text-[#665d50] hover:text-[#b83a06] transition-colors"
             >
               <ChevronLeft size={12} strokeWidth={2.5} />
-              <span className="text-xs font-semibold uppercase tracking-[0.12em]">
+              <span className="text-xs font-semibold">
                 Dashboard
               </span>
             </Link>
-            <span style={{ color: "#c4bfb4", fontSize: "10px" }}>/</span>
+            <span style={{ color: "#665d50", fontSize: "12px" }}>/</span>
             <span
-              className="text-xs font-semibold uppercase tracking-[0.12em]"
-              style={{ color: "#e8500a" }}
+              className="text-xs font-semibold"
+              style={{ color: "#b83a06" }}
             >
               Billing
             </span>
@@ -113,7 +113,7 @@ export default async function BillingPage() {
           >
             Billing
           </h1>
-          <p className="mt-1 text-sm" style={{ color: "#8a8070" }}>
+          <p className="mt-1 text-sm" style={{ color: "#665d50" }}>
             Manage your plan and subscription.
           </p>
         </div>

@@ -1,14 +1,14 @@
 "use client";
 
 import IncidentCard from "@/components/incidents/IncidentCard";
-import { createClient } from "@/lib/supabase/client";
+import { createPublicClient } from "@/lib/supabase/public";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wrench, Calendar } from "lucide-react";
 import UptimeStrip from "@/components/UptimeStrip";
 import SubscribeButton from "@/components/public/SubscribeButton";
 import { getOverallStatus, OVERALL_LABEL, statusHeadline } from "@/lib/overall-status";
-import type { UptimeMap } from "@/lib/uptime";
+import { chartDays, uptimeSpan, type ServiceUptime, type UptimeMap } from "@/lib/uptime";
 import {
   computeUptimeBars as computeBars,
   maintenanceDayKeys,
@@ -101,7 +101,7 @@ function UptimeBarTrack({
                   height: `${barHeight}px`,
                   background:
                     bar.status === "maintenance"
-                      ? "#8a8070"
+                      ? "#665d50"
                       : bar.status === "operational"
                         ? "#1a7a4a"
                         : "#e8500a",
@@ -109,10 +109,10 @@ function UptimeBarTrack({
               />
               <div className={`absolute bottom-full mb-2 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 ${tooltipAlign}`}>
                 <div className="px-2.5 py-1.5 rounded-[5px] shadow-xl" style={{ background: "#1a1714", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <p className="text-[11px] font-bold whitespace-nowrap" style={{ color: "#f5f2eb" }}>
+                  <p className="text-xs font-bold whitespace-nowrap" style={{ color: "#f5f2eb" }}>
                     {bar.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </p>
-                  <p className="text-[11px] font-medium whitespace-nowrap" style={{ color: bar.status === "operational" ? "#4ade80" : bar.status === "maintenance" ? "#cbb89a" : "#fb923c" }}>
+                  <p className="text-xs font-medium whitespace-nowrap" style={{ color: bar.status === "operational" ? "#4ade80" : bar.status === "maintenance" ? "#cbb89a" : "#fb923c" }}>
                     {bar.status === "operational" ? "Operational" : bar.status === "maintenance" ? "Scheduled maintenance" : "Incident"}
                   </p>
                 </div>
@@ -123,7 +123,7 @@ function UptimeBarTrack({
         })}
       </div>
       {showLabel && labelText && (
-        <p className="text-[11px] mt-1.5" style={{ color: "#b0a898" }}>{labelText}</p>
+        <p className="text-xs mt-1.5" style={{ color: "#665d50" }}>{labelText}</p>
       )}
     </div>
   );
@@ -144,7 +144,7 @@ function ActiveIncidentsSection({ incidents }: { incidents: Incident[] }) {
           letterSpacing: "-0.03em",
         }}
       >
-        Active Incidents
+        Active incidents
       </h2>
       <div className="flex flex-col gap-6">
         {visible.map((incident) => (
@@ -209,7 +209,7 @@ function MaintenanceBanner({
     .map((l) => serviceNames[l.service_id])
     .filter(Boolean);
 
-  const accentColor = ongoing ? "#e8500a" : "#8a8070";
+  const accentColor = ongoing ? "#e8500a" : "#665d50";
   const bg = ongoing ? "rgba(232,80,10,0.03)" : "#edeae3";
   const borderColor = ongoing ? "rgba(232,80,10,0.2)" : "#c4bfb4";
 
@@ -231,13 +231,13 @@ function MaintenanceBanner({
           : <Calendar size={13} style={{ color: accentColor, flexShrink: 0 }} />}
         <span className="text-sm font-semibold flex-1 min-w-0" style={{ color: "#1a1714" }}>
           {ongoing ? "Maintenance in progress" : "Scheduled maintenance"}
-          {m.title ? <span style={{ color: "#8a8070" }}> — {m.title}</span> : null}
+          {m.title ? <span style={{ color: "#665d50" }}> — {m.title}</span> : null}
         </span>
         <span className="text-xs font-semibold flex-shrink-0" style={{ color: accentColor }}>
           {ongoing ? getRelative() : `${dateStr} · ${timeRange}`}
         </span>
         {hasDetail && (
-          <span className="flex-shrink-0 text-xs ml-1" style={{ color: "#b0a898" }}>
+          <span className="flex-shrink-0 text-xs ml-1" style={{ color: "#665d50" }}>
             {expanded ? "▴" : "▾"}
           </span>
         )}
@@ -258,7 +258,7 @@ function MaintenanceBanner({
           style={{ borderTop: `1px solid ${borderColor}`, background: "rgba(255,255,255,0.6)" }}
         >
           {ongoing && (
-            <p className="text-xs font-semibold" style={{ color: "#8a8070" }}>
+            <p className="text-xs font-semibold" style={{ color: "#665d50" }}>
               {dateStr} · {timeRange}
             </p>
           )}
@@ -266,7 +266,7 @@ function MaintenanceBanner({
             <p className="text-sm leading-relaxed" style={{ color: "#1a1714" }}>{m.description}</p>
           )}
           {names.length > 0 && (
-            <p className="text-xs" style={{ color: "#8a8070" }}>
+            <p className="text-xs" style={{ color: "#665d50" }}>
               <span className="font-semibold" style={{ color: "#3d3830" }}>Affects:</span>{" "}
               {names.join(", ")}
             </p>
@@ -275,6 +275,23 @@ function MaintenanceBanner({
         </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function ServiceHistory({ uptime }: { uptime: ServiceUptime }) {
+  const days = chartDays(uptime.days);
+  const total = <span className="font-semibold" style={{ color: "#1a1714" }}>{uptime.uptimePct}% {uptimeSpan(uptime)}</span>;
+  if (days.length === 0) return <p className="text-xs mt-1.5">{total}</p>;
+  return (
+    <div className="mt-3">
+      <UptimeStrip days={days} height={24} />
+      <div className="flex justify-between text-xs mt-1.5" style={{ color: "#665d50" }}>
+        <span className="sm:hidden">{Math.min(days.length, 30) - 1} days ago</span>
+        <span className="hidden sm:inline">{days.length - 1} days ago</span>
+        {total}
+        <span>Today</span>
+      </div>
     </div>
   );
 }
@@ -355,7 +372,7 @@ export default function PublicStatusPageClient({
       if (isOnPage) refresh();
     }
 
-    const supabase = createClient();
+    const supabase = createPublicClient();
     const channel = supabase
       .channel(`public-status-${page.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "services", filter: `status_page_id=eq.${page.id}` }, onServiceChange)
@@ -388,10 +405,10 @@ export default function PublicStatusPageClient({
       : OVERALL_LABEL[overallStatus],
     ...{
       operational: { bg: "#e8f5ee", border: "#1a7a4a", text: "#1a7a4a" },
-      degraded: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#c94008" },
-      incident: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#c94008" },
-      outage: { bg: "#fdeae8", border: "#d32f2f", text: "#d32f2f" },
-      empty: { bg: "white", border: "#a39b8d", text: "#6b6358" },
+      degraded: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#b83a06" },
+      incident: { bg: "rgba(232,80,10,0.08)", border: "#e8500a", text: "#b83a06" },
+      outage: { bg: "#fdeae8", border: "#d32f2f", text: "#b71c1c" },
+      empty: { bg: "white", border: "#a39b8d", text: "#665d50" },
     }[overallStatus],
   };
 
@@ -402,11 +419,11 @@ export default function PublicStatusPageClient({
       case "degraded":
         return {
           bg: "rgba(232,80,10,0.08)",
-          text: "#e8500a",
+          text: "#b83a06",
           border: "#e8500a",
         };
       case "outage":
-        return { bg: "#fdeae8", text: "#d32f2f", border: "#d32f2f" };
+        return { bg: "#fdeae8", text: "#b71c1c", border: "#d32f2f" };
     }
   }
 
@@ -511,7 +528,7 @@ export default function PublicStatusPageClient({
           <div className="flex-1 basis-48 min-w-0">
             <p
               className="break-words"
-              style={{ fontFamily: "var(--font-head)", fontWeight: 900, fontSize: "clamp(1.15rem, 3.5vw, 1.5rem)", letterSpacing: "-0.02em", lineHeight: 1.2, color: statusConfig.text }}
+              style={{ fontFamily: "var(--font-head)", fontWeight: 900, fontSize: "clamp(1.15rem, 3.5vw, 1.5rem)", letterSpacing: "-0.02em", wordSpacing: "0.06em", lineHeight: 1.2, color: statusConfig.text }}
             >
               {statusConfig.label}
             </p>
@@ -547,7 +564,7 @@ export default function PublicStatusPageClient({
             className="flex flex-col items-center text-center py-16 rounded-[4px]"
             style={{ border: "1.5px solid #e4dfd4", background: "white" }}
           >
-            <p className="text-sm" style={{ color: "#8a8070" }}>
+            <p className="text-sm" style={{ color: "#665d50" }}>
               Nothing to show yet. Check back soon.
             </p>
           </div>
@@ -558,24 +575,12 @@ export default function PublicStatusPageClient({
               return (
                 <div
                   key={service.id}
-                  className="px-4 sm:px-6 py-4 sm:py-5 rounded-[4px] transition-all cursor-default"
-                  style={{
-                    border: "1.5px solid #e4dfd4",
-                    background: "white",
-                    borderLeft: `4px solid ${colors.border}`,
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = "#1a1714";
-                    e.currentTarget.style.borderLeftColor = colors.border;
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = "#e4dfd4";
-                    e.currentTarget.style.borderLeftColor = colors.border;
-                  }}
+                  className="px-4 sm:px-6 py-4 sm:py-5 rounded-[4px] bg-white"
+                  style={{ border: `1.5px solid ${service.status === "operational" ? "#e4dfd4" : colors.border}` }}
                 >
                   <div className="flex items-center justify-between">
                   <span
-                    className="text-base sm:text-lg font-bold min-w-0 truncate mr-3"
+                    className="text-base sm:text-lg font-bold min-w-0 break-words mr-3"
                     style={{
                       fontFamily: "var(--font-head)",
                       color: "#1a1714",
@@ -587,24 +592,14 @@ export default function PublicStatusPageClient({
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {getServiceStatusDot(service.status)}
                     <span
-                      className="text-xs sm:text-base font-bold"
-                      style={{ color: colors.text }}
+                      className="text-sm sm:text-base font-semibold"
+                      style={{ color: service.status === "operational" ? "#1a1714" : colors.text }}
                     >
                       {getServiceStatusLabel(service.status)}
                     </span>
                   </div>
                   </div>
-                  {uptime[service.id] && (
-                    <div className="mt-3">
-                      <UptimeStrip days={uptime[service.id].days} height={24} />
-                      <div className="flex justify-between text-xs mt-1.5" style={{ color: "#6b6358" }}>
-                        <span className="sm:hidden">{Math.min(uptime[service.id].days.length, 30) - 1} days ago</span>
-                        <span className="hidden sm:inline">{uptime[service.id].days.length - 1} days ago</span>
-                        <span className="font-semibold" style={{ color: "#1a1714" }}>{uptime[service.id].uptimePct}% uptime over {uptime[service.id].measuredDays} day{uptime[service.id].measuredDays === 1 ? "" : "s"}</span>
-                        <span>Today</span>
-                      </div>
-                    </div>
-                  )}
+                  {uptime[service.id] && <ServiceHistory uptime={uptime[service.id]} />}
                 </div>
               );
             })}
@@ -617,10 +612,10 @@ export default function PublicStatusPageClient({
       {services.length > 0 && !hasUptime && !hasIssue && (
         <section className="mb-10">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-0.5">
-            <span className="text-sm font-medium" style={{ color: "#8a8070" }}>
+            <span className="text-sm font-medium" style={{ color: "#665d50" }}>
               Incidents over the last {incidentDays} days
             </span>
-            <span className="text-sm font-semibold" style={{ color: activeIncidents.length > 0 || streak === 0 ? "#c94008" : "#1a7a4a" }}>
+            <span className="text-sm font-semibold" style={{ color: activeIncidents.length > 0 || streak === 0 ? "#b83a06" : "#1a7a4a" }}>
               {activeIncidents.length > 0
                 ? "Incident ongoing"
                 : streak === 0
@@ -630,7 +625,7 @@ export default function PublicStatusPageClient({
           </div>
 
           {uptimeBars.some((b) => b.status === "maintenance") && (
-            <div className="flex items-center gap-4 mb-3 text-[11px]" style={{ color: "#8a8070" }}>
+            <div className="flex items-center gap-4 mb-3 text-xs" style={{ color: "#665d50" }}>
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-3 rounded-[2px]" style={{ background: "#1a7a4a" }} /> Operational
               </span>
@@ -638,7 +633,7 @@ export default function PublicStatusPageClient({
                 <span className="w-2.5 h-3 rounded-[2px]" style={{ background: "#e8500a" }} /> Incident
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-3 rounded-[2px]" style={{ background: "#8a8070" }} /> Maintenance
+                <span className="w-2.5 h-3 rounded-[2px]" style={{ background: "#665d50" }} /> Maintenance
               </span>
             </div>
           )}
@@ -672,7 +667,7 @@ export default function PublicStatusPageClient({
             letterSpacing: "-0.03em",
           }}
         >
-          Past Incidents
+          Past incidents
         </h2>
         {pastIncidents.length === 0 ? (
           <div
@@ -683,7 +678,7 @@ export default function PublicStatusPageClient({
               className="w-2 h-2 rounded-full flex-shrink-0"
               style={{ background: hasIssue ? "#a39b8d" : "#1a7a4a" }}
             />
-            <p className="text-sm font-medium" style={{ color: "#3d3830" }}>
+            <p className="text-sm font-medium text-pretty" style={{ color: "#3d3830" }}>
               No {hasIssue ? "earlier " : ""}incidents posted in the past {incidentDays} days
             </p>
           </div>
@@ -721,7 +716,7 @@ function PastMaintenanceSection({ pastMaintenance, serviceNames }: { pastMainten
             className="text-xl font-black mb-6"
             style={{ fontFamily: "var(--font-head)", color: "#1a1714", letterSpacing: "-0.03em" }}
           >
-            Past Maintenance
+            Past maintenance
           </h2>
           <div className="flex flex-col gap-6">
             {visible.map((m) => {
@@ -731,7 +726,7 @@ function PastMaintenanceSection({ pastMaintenance, serviceNames }: { pastMainten
               const dateStr = starts.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
               const startTime = starts.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
               const endTime = ends.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-              const badgeColor = cancelled ? "#8a8070" : "#1a7a4a";
+              const badgeColor = cancelled ? "#665d50" : "#1a7a4a";
               const headerBg = cancelled ? "rgba(26,23,20,0.04)" : "#e8f5ee";
               return (
                 <div
@@ -746,7 +741,7 @@ function PastMaintenanceSection({ pastMaintenance, serviceNames }: { pastMainten
                   >
                     <div className="mb-2">
                       <span
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold uppercase tracking-wider"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-bold"
                         style={{ background: badgeColor, color: "white" }}
                       >
                         <Wrench size={10} />
@@ -759,7 +754,7 @@ function PastMaintenanceSection({ pastMaintenance, serviceNames }: { pastMainten
                     >
                       {m.title}
                     </h3>
-                    <span className="text-xs font-medium mt-1 block" style={{ color: "#8a8070" }}>
+                    <span className="text-xs font-medium mt-1 block" style={{ color: "#665d50" }}>
                       {dateStr} · {startTime} – {endTime}
                     </span>
                   </div>
@@ -771,7 +766,7 @@ function PastMaintenanceSection({ pastMaintenance, serviceNames }: { pastMainten
                         <p className="text-sm leading-relaxed" style={{ color: "#3d3830" }}>{m.description}</p>
                       )}
                       {(m.maintenance_window_services ?? []).length > 0 && (
-                        <p className="text-xs mt-1" style={{ color: "#8a8070" }}>
+                        <p className="text-xs mt-1" style={{ color: "#665d50" }}>
                           Affected: {(m.maintenance_window_services ?? []).map((l) => serviceNames[l.service_id]).filter(Boolean).join(", ")}
                         </p>
                       )}

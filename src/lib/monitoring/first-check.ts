@@ -13,7 +13,7 @@ export async function runFirstCheck(
 ): Promise<{ check: FirstCheck; fields: Record<string, unknown> }> {
   const result = await probeUrl(
     monitorUrl,
-    async (hostname, family) => (await dns.lookup(hostname, { family })).address,
+    async (hostname, family) => (await dns.lookup(hostname, { family, all: true })).map((r) => r.address),
   );
   if (result.outcome === "blocked") {
     return { check: { ok: false, message: "That address is private, so Statsy can't check it." }, fields: {} };

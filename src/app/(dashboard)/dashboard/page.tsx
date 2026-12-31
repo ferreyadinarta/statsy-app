@@ -4,12 +4,15 @@ import Link from "next/link";
 import LogoutButton from "../../../components/dashboard/LogoutButton";
 import DashboardClient from "./DashboardClient";
 import { getUserPlanAndGrace, PLAN_LIMITS } from "@/lib/plan";
+import { normalizeUrl } from "@/lib/slug";
 import { getUserFromHeaders } from "@/lib/auth";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ site?: string | string[] }> }) {
     const user = await getUserFromHeaders();
     if (!user) redirect("/login");
 
+    const { site } = await searchParams;
+    const startSite = typeof site === "string" ? normalizeUrl(site) : null;
     const supabase = await createClient();
 
     const [{ plan, graceInfo, trialInfo }, { data: pagesRaw }] = await Promise.all([
@@ -84,11 +87,11 @@ export default async function DashboardPage() {
                         Statsy
                     </span>
                     <span
-                        className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-[3px]"
+                        className="text-xs font-bold px-1.5 py-0.5 rounded-[3px]"
                         style={{
                             background: "rgba(232,80,10,0.1)",
                             border: "1px solid rgba(232,80,10,0.25)",
-                            color: "#e8500a",
+                            color: "#b83a06",
                         }}
                     >
                         Beta
@@ -131,17 +134,17 @@ export default async function DashboardPage() {
                     }}
                 >
                     <p className="text-sm font-semibold" style={{ color: "#1a1714" }}>
-                        <span style={{ color: "#d32f2f" }}>Payment failed</span>
-                        <span className="font-normal" style={{ color: "#8a8070" }}>
+                        <span style={{ color: "#b71c1c" }}>Payment failed</span>
+                        <span className="font-normal" style={{ color: "#665d50" }}>
                             {" "}· Pro access ends in {graceInfo.daysLeft} day{graceInfo.daysLeft === 1 ? "" : "s"} if not resolved
                         </span>
                     </p>
                     <Link
                         href="/billing"
-                        className="text-xs font-bold uppercase tracking-wider flex-shrink-0 hover:underline"
-                        style={{ color: "#d32f2f" }}
+                        className="text-xs font-bold flex-shrink-0 hover:underline"
+                        style={{ color: "#b71c1c" }}
                     >
-                        Update payment →
+                        Update payment
                     </Link>
                 </div>
             )}
@@ -156,21 +159,21 @@ export default async function DashboardPage() {
                     }}
                 >
                     <p className="text-sm font-semibold" style={{ color: "#1a1714" }}>
-                        <span style={{ color: "#e8500a" }}>
+                        <span style={{ color: "#b83a06" }}>
                             {trialInfo.daysLeft === 0 ? "Trial ends today" : `${trialInfo.daysLeft} day${trialInfo.daysLeft === 1 ? "" : "s"} left in your trial`}
                         </span>
                         {trialInfo.endsAt && (
-                            <span className="font-normal" style={{ color: "#8a8070" }}>
+                            <span className="font-normal" style={{ color: "#665d50" }}>
                                 {" "}· ends {trialInfo.endsAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                             </span>
                         )}
                     </p>
                     <Link
                         href="/billing"
-                        className="text-xs font-bold uppercase tracking-wider flex-shrink-0 hover:underline"
-                        style={{ color: "#e8500a" }}
+                        className="text-xs font-bold flex-shrink-0 hover:underline"
+                        style={{ color: "#b83a06" }}
                     >
-                        Manage billing →
+                        Manage billing
                     </Link>
                 </div>
             )}
@@ -181,12 +184,6 @@ export default async function DashboardPage() {
                     className="mb-7 pb-7"
                     style={{ borderBottom: "1.5px solid #e4dfd4" }}
                 >
-                    <p
-                        className="text-xs font-semibold uppercase tracking-[0.12em] mb-2"
-                        style={{ color: "#e8500a" }}
-                    >
-                        Dashboard
-                    </p>
                     <h1
                         style={{
                             fontFamily: "var(--font-head)",
@@ -200,14 +197,14 @@ export default async function DashboardPage() {
                             ? "Welcome to Statsy"
                             : "Your status pages"}
                     </h1>
-                    <p className="mt-2 text-sm" style={{ color: "#8a8070" }}>
+                    <p className="mt-2 text-sm" style={{ color: "#665d50" }}>
                         {pagesWithStatus.length === 0
                             ? "Your status page is one address away."
                             : "Manage your pages, services, and incidents from here."}
                     </p>
                 </div>
 
-                <DashboardClient pages={pagesWithStatus} plan={plan} overLimitPageIds={overLimitPageIds} graceInfo={graceInfo} />
+                <DashboardClient pages={pagesWithStatus} plan={plan} overLimitPageIds={overLimitPageIds} graceInfo={graceInfo} startSite={startSite} />
 
                 {/* Plan bar, once there is a page to apply it to */}
                 {pagesWithStatus.length > 0 && <div
@@ -224,13 +221,13 @@ export default async function DashboardPage() {
                         >
                             <div className="flex items-center gap-2.5">
                                 <span
-                                    className="text-xs font-semibold uppercase tracking-wider"
-                                    style={{ color: "#8a8070" }}
+                                    className="text-xs font-semibold"
+                                    style={{ color: "#665d50" }}
                                 >
                                     Plan
                                 </span>
                                 <span
-                                    className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-[2px]"
+                                    className="text-xs font-bold px-2.5 py-1 rounded-[2px]"
                                     style={{
                                         background: plan === "pro" ? "#e8f5ee" : "white",
                                         border: `1.5px solid ${plan === "pro" ? "#1a7a4a" : "#1a1714"}`,
@@ -244,18 +241,18 @@ export default async function DashboardPage() {
                                 <Link
                                     href="/billing"
                                     className="text-xs font-semibold hover:underline underline-offset-2"
-                                    style={{ color: "#e8500a" }}
+                                    style={{ color: "#b83a06" }}
                                 >
-                                    Upgrade to Pro &rarr;
+                                    Upgrade to Pro
                                 </Link>
                             )}
                             {plan === "pro" && (
                                 <Link
                                     href="/billing"
                                     className="text-xs font-semibold hover:underline underline-offset-2"
-                                    style={{ color: "#8a8070" }}
+                                    style={{ color: "#665d50" }}
                                 >
-                                    Manage billing &rarr;
+                                    Manage billing
                                 </Link>
                             )}
                         </div>
@@ -286,8 +283,8 @@ export default async function DashboardPage() {
                                         {stat.value}
                                     </span>
                                     <span
-                                        className="text-[11px] font-medium mt-0.5 text-center"
-                                        style={{ color: "#8a8070" }}
+                                        className="text-xs font-medium mt-0.5 text-center"
+                                        style={{ color: "#665d50" }}
                                     >
                                         {stat.label}
                                     </span>

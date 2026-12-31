@@ -11,8 +11,8 @@ const DB_LIMITS = { requestMs: 8_000, totalMs: 60_000 };
 // Skips overlapping runs on this instance.
 let activeRunStartedAt: number | null = null;
 
-async function lookupHost(hostname: string, family: 4 | 6): Promise<string> {
-  return (await dns.lookup(hostname, { family })).address;
+async function lookupHost(hostname: string, family: 4 | 6): Promise<string[]> {
+  return (await dns.lookup(hostname, { family, all: true })).map((r) => r.address);
 }
 
 export async function GET(req: NextRequest) {

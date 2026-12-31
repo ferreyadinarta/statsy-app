@@ -1,5 +1,7 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle, AlertCircle, Zap, ArrowRight, Clock, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -39,7 +41,8 @@ const FREE_FEATURES = [
     { text: `${PLAN_LIMITS.free.services} services per page` },
     { text: `${PLAN_LIMITS.free.subscribers} subscribers per page` },
     { text: `${PLAN_LIMITS.free.historyDays}-day incident history` },
-    { text: "Automated monitoring (5-min checks)" },
+    { text: "Checks every 5 minutes" },
+    { text: "Email, Slack and Discord alerts" },
 ];
 
 const PRO_FEATURES = [
@@ -47,10 +50,10 @@ const PRO_FEATURES = [
     { text: `${PLAN_LIMITS.pro.services} services per page`, note: `vs ${PLAN_LIMITS.free.services} on Free` },
     { text: `${PLAN_LIMITS.pro.subscribers} subscribers per page`, note: `vs ${PLAN_LIMITS.free.subscribers} on Free` },
     { text: `${PLAN_LIMITS.pro.historyDays}-day incident history`, note: `vs ${PLAN_LIMITS.free.historyDays} days on Free` },
-    { text: "1-min monitoring checks + custom intervals", note: "vs 5-min on Free" },
-    { text: "Custom domain support", note: null },
-    { text: "Embeddable status badge", note: null },
-    { text: "Remove Statsy branding", note: null },
+    { text: "Checks every minute, or your own interval", note: "vs 5 minutes on Free" },
+    { text: "Custom domain", note: null },
+    { text: "Status badge for your site", note: null },
+    { text: "No Statsy link on your page", note: null },
 ];
 
 export default function BillingClient({
@@ -69,10 +72,11 @@ export default function BillingClient({
         isCancelledButActive
             ? (subscription!.plan ?? "free")
             : "free";
-    const isPro = plan === "pro";
+    const isPastDue = subscription?.status === "past_due";
+    // A failed payment is fixed on the existing subscription, not with a new checkout.
+    const isPro = plan === "pro" || isPastDue;
     const isCancelling = subscription?.status === "cancelled";
     const isTrialing = subscription?.status === "trialing";
-    const isPastDue = subscription?.status === "past_due";
     const trialDaysLeft = isTrialing && subscription?.current_period_end
         ? Math.max(0, Math.ceil((new Date(subscription.current_period_end).getTime() - Date.now()) / 86400000))
         : 0;
@@ -212,14 +216,7 @@ export default function BillingClient({
     // ── ACTIVATING OVERLAY ────────────────────────────────────────────────────
     if (activating) {
         return (
-            <div
-                className="fixed inset-0 z-50 flex items-center justify-center"
-                style={{ background: "rgba(26,23,20,0.5)" }}
-            >
-                <div
-                    className="w-full max-w-sm rounded-[4px] p-8 text-center"
-                    style={{ background: "#f5f2eb", border: "1.5px solid #1a1714" }}
-                >
+            <Modal label="Activating your Pro plan" busy size="sm" className="p-8 text-center">
                     <div
                         className="w-2.5 h-2.5 rounded-full mx-auto mb-5"
                         style={{ background: "#e8500a", animation: "blink 1s ease-in-out infinite" }}
@@ -235,17 +232,16 @@ export default function BillingClient({
                     >
                         Activating your Pro plan
                     </h3>
-                    <p className="text-sm mt-2" style={{ color: "#8a8070" }}>
+                    <p className="text-sm mt-2" style={{ color: "#665d50" }}>
                         Payment confirmed. Hang on a moment…
                     </p>
-                </div>
-            </div>
+            </Modal>
         );
     }
 
     // ── PRO VIEW ──────────────────────────────────────────────────────────────
     if (isPro) {
-        const cardBorder = isCancelling ? "1.5px solid #e8500a" : "1.5px solid #1a7a4a";
+        const cardBorder = isPastDue ? "1.5px solid #d32f2f" : isCancelling ? "1.5px solid #e8500a" : "1.5px solid #1a7a4a";
 
         return (
             <>
@@ -257,8 +253,8 @@ export default function BillingClient({
                     <div className="flex items-start justify-between mb-5">
                         <div>
                             <p
-                                className="text-xs font-bold uppercase tracking-wider mb-2"
-                                style={{ color: "#8a8070" }}
+                                className="text-xs font-bold mb-2"
+                                style={{ color: "#665d50" }}
                             >
                                 Current plan
                             </p>
@@ -279,7 +275,7 @@ export default function BillingClient({
                                         className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-[2px]"
                                         style={{
                                             background: "rgba(232,80,10,0.08)",
-                                            color: "#e8500a",
+                                            color: "#b83a06",
                                             border: "1.5px solid #e8500a",
                                         }}
                                     >
@@ -287,7 +283,7 @@ export default function BillingClient({
                                         Trial
                                     </span>
                                 )}
-                                {!isCancelling && !isTrialing && (
+                                {!isCancelling && !isTrialing && !isPastDue && (
                                     <span
                                         className="text-xs font-bold px-2.5 py-1 rounded-[2px]"
                                         style={{
@@ -304,7 +300,7 @@ export default function BillingClient({
                                         className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-[2px]"
                                         style={{
                                             background: "rgba(232,80,10,0.08)",
-                                            color: "#e8500a",
+                                            color: "#b83a06",
                                             border: "1.5px solid #e8500a",
                                         }}
                                     >
@@ -315,41 +311,25 @@ export default function BillingClient({
                                 )}
                             </div>
                             {isTrialing && subscription?.current_period_end && (
-                                <p className="text-sm" style={{ color: "#8a8070" }}>
+                                <p className="text-sm" style={{ color: "#665d50" }}>
                                     Trial ends {formatDate(subscription.current_period_end)}
                                     {trialDaysLeft > 0 && (
-                                        <span style={{ color: "#e8500a", fontWeight: 600 }}>
+                                        <span style={{ color: "#b83a06", fontWeight: 600 }}>
                                             {" "}({trialDaysLeft} day{trialDaysLeft === 1 ? "" : "s"} left)
                                         </span>
                                     )}
                                 </p>
                             )}
-                            {!isTrialing && !isCancelling && subscription?.current_period_end && (
-                                <p className="text-sm" style={{ color: "#8a8070" }}>
+                            {!isTrialing && !isCancelling && !isPastDue && subscription?.current_period_end && (
+                                <p className="text-sm" style={{ color: "#665d50" }}>
                                     Renews {formatDate(subscription.current_period_end)}
                                 </p>
                             )}
                             {isCancelling && !isTrialing && (
-                                <p className="text-sm" style={{ color: "#8a8070" }}>
+                                <p className="text-sm" style={{ color: "#665d50" }}>
                                     Access continues until{" "}
                                     {formatDate(subscription?.current_period_end ?? null)}
                                 </p>
-                            )}
-                        </div>
-                        <div className="text-right">
-                            <div
-                                style={{
-                                    fontFamily: "var(--font-head)",
-                                    fontWeight: 900,
-                                    fontSize: "2rem",
-                                    color: isCancelling ? "#c4bfb4" : "#1a7a4a",
-                                    textDecoration: isCancelling ? "line-through" : "none",
-                                }}
-                            >
-                                $15/mo
-                            </div>
-                            {isTrialing && (
-                                <p className="text-xs" style={{ color: "#8a8070" }}>after trial</p>
                             )}
                         </div>
                     </div>
@@ -366,7 +346,7 @@ export default function BillingClient({
                             <Clock
                                 size={15}
                                 strokeWidth={2}
-                                style={{ color: "#e8500a", flexShrink: 0, marginTop: 1 }}
+                                style={{ color: "#b83a06", flexShrink: 0, marginTop: 1 }}
                             />
                             <div>
                                 <p className="text-sm font-semibold" style={{ color: "#1a1714" }}>
@@ -374,10 +354,8 @@ export default function BillingClient({
                                         ? "Your trial ends today"
                                         : `Your trial ends in ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"}`}
                                 </p>
-                                <p className="text-sm mt-0.5" style={{ color: "#8a8070" }}>
-                                    After your trial, you&apos;ll be automatically charged{" "}
-                                    <span style={{ color: "#1a1714", fontWeight: 500 }}>$15/mo</span>.
-                                    Cancel anytime before then to avoid charges.
+                                <p className="text-sm mt-0.5" style={{ color: "#665d50" }}>
+                                    Your plan starts automatically after that. Cancel before then and you pay nothing.
                                 </p>
                             </div>
                         </div>
@@ -393,13 +371,13 @@ export default function BillingClient({
                             }}
                         >
                             <div className="flex items-start gap-3">
-                                <AlertCircle size={15} strokeWidth={2} style={{ color: "#d32f2f", flexShrink: 0, marginTop: 1 }} />
+                                <AlertCircle size={15} strokeWidth={2} style={{ color: "#b71c1c", flexShrink: 0, marginTop: 1 }} />
                                 <div>
                                     <p className="text-sm font-semibold" style={{ color: "#1a1714" }}>
                                         Payment failed
                                     </p>
-                                    <p className="text-sm mt-0.5" style={{ color: "#8a8070" }}>
-                                        We couldn&apos;t charge your payment method. Update it to keep Pro access.
+                                    <p className="text-sm mt-0.5" style={{ color: "#665d50" }}>
+                                        We couldn&apos;t charge your payment method. Update it to keep Pro.
                                     </p>
                                 </div>
                             </div>
@@ -425,13 +403,13 @@ export default function BillingClient({
                             <Clock
                                 size={15}
                                 strokeWidth={2}
-                                style={{ color: "#e8500a", flexShrink: 0, marginTop: 1 }}
+                                style={{ color: "#b83a06", flexShrink: 0, marginTop: 1 }}
                             />
                             <div>
                                 <p className="text-sm font-semibold" style={{ color: "#1a1714" }}>
                                     Your subscription is scheduled to end
                                 </p>
-                                <p className="text-sm mt-0.5" style={{ color: "#8a8070" }}>
+                                <p className="text-sm mt-0.5" style={{ color: "#665d50" }}>
                                     All Pro features remain active until{" "}
                                     <span style={{ color: "#1a1714", fontWeight: 500 }}>
                                         {formatDate(subscription?.current_period_end ?? null)}
@@ -451,8 +429,8 @@ export default function BillingClient({
                         }}
                     >
                         <p
-                            className="text-xs font-bold uppercase tracking-wider mb-4"
-                            style={{ color: "#8a8070" }}
+                            className="text-xs font-bold mb-4"
+                            style={{ color: "#665d50" }}
                         >
                             Your plan includes
                         </p>
@@ -476,7 +454,7 @@ export default function BillingClient({
                         <div className="flex justify-end">
                             <button
                                 onClick={() => setShowCancelConfirm(true)}
-                                className="text-xs font-medium transition-colors cursor-pointer text-[#8a8070] hover:underline hover:text-[#1a1714]"
+                                className="text-xs font-medium transition-colors cursor-pointer text-[#665d50] hover:underline hover:text-[#1a1714]"
                             >
                                 Cancel subscription
                             </button>
@@ -484,7 +462,7 @@ export default function BillingClient({
                     )}
                     {isCancelling && (
                         <div className="flex items-center justify-between">
-                            <p className="text-xs" style={{ color: "#c4bfb4" }}>
+                            <p className="text-xs" style={{ color: "#665d50" }}>
                                 No further charges will be made
                             </p>
                             <button
@@ -495,11 +473,11 @@ export default function BillingClient({
                                     background: "#1a1714",
                                     color: "#f5f2eb",
                                     border: "1.5px solid #1a1714",
-                                    boxShadow: reactivating ? "none" : "3px 3px 0 #8a8070",
+                                    boxShadow: reactivating ? "none" : "3px 3px 0 #665d50",
                                 }}
                             >
                                 <RotateCcw size={13} strokeWidth={2.5} />
-                                {reactivating ? "Reactivating…" : "Reactivate subscription"}
+                                {reactivating ? <Busy>Reactivating…</Busy> : "Reactivate subscription"}
                             </button>
                         </div>
                     )}
@@ -531,13 +509,13 @@ export default function BillingClient({
                         border: "1.5px solid rgba(232,80,10,0.25)",
                     }}
                 >
-                    <Clock size={15} strokeWidth={2} style={{ color: "#e8500a", flexShrink: 0, marginTop: 2 }} />
+                    <Clock size={15} strokeWidth={2} style={{ color: "#b83a06", flexShrink: 0, marginTop: 2 }} />
                     <div>
                         <p className="text-sm font-semibold" style={{ color: "#1a1714" }}>
                             Your Pro access has ended
                         </p>
-                        <p className="text-sm mt-0.5" style={{ color: "#8a8070" }}>
-                            You&apos;re back on Free. Any extra services or pages are still saved — upgrade to restore full access.
+                        <p className="text-sm mt-0.5" style={{ color: "#665d50" }}>
+                            You&apos;re back on Free. Any extra services or pages are saved. Upgrade to get them back.
                         </p>
                     </div>
                 </div>
@@ -553,8 +531,8 @@ export default function BillingClient({
                     }}
                 >
                     <p
-                        className="text-xs font-bold uppercase tracking-wider mb-3"
-                        style={{ color: "#8a8070" }}
+                        className="text-xs font-bold mb-3"
+                        style={{ color: "#665d50" }}
                     >
                         Current plan
                     </p>
@@ -575,7 +553,7 @@ export default function BillingClient({
                                 fontFamily: "var(--font-head)",
                                 fontWeight: 900,
                                 fontSize: "1.4rem",
-                                color: "#8a8070",
+                                color: "#665d50",
                             }}
                         >
                             $0/mo
@@ -591,8 +569,8 @@ export default function BillingClient({
                         }}
                     >
                         <p
-                            className="text-xs font-bold uppercase tracking-wider mb-4"
-                            style={{ color: "#8a8070" }}
+                            className="text-xs font-bold mb-4"
+                            style={{ color: "#665d50" }}
                         >
                             Your plan includes
                         </p>
@@ -632,7 +610,7 @@ export default function BillingClient({
                                 className="px-3 py-1 rounded-[3px] text-xs font-bold transition-all cursor-pointer"
                                 style={{
                                     background: billingInterval === "monthly" ? "#f5f2eb" : "transparent",
-                                    color: billingInterval === "monthly" ? "#1a1714" : "#8a8070",
+                                    color: billingInterval === "monthly" ? "#1a1714" : "#a89d8c",
                                 }}
                             >
                                 Monthly
@@ -642,13 +620,13 @@ export default function BillingClient({
                                 className="flex items-center gap-1.5 px-3 py-1 rounded-[3px] text-xs font-bold transition-all cursor-pointer"
                                 style={{
                                     background: billingInterval === "annual" ? "#f5f2eb" : "transparent",
-                                    color: billingInterval === "annual" ? "#1a1714" : "#8a8070",
+                                    color: billingInterval === "annual" ? "#1a1714" : "#a89d8c",
                                 }}
                             >
                                 Annual
                                 <span
-                                    className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px]"
-                                    style={{ background: "#e8500a", color: "white" }}
+                                    className="text-xs font-bold px-1.5 py-0.5 rounded-[2px]"
+                                    style={{ background: "#e8500a", color: "#1a1714" }}
                                 >
                                     Save 20%
                                 </span>
@@ -658,8 +636,8 @@ export default function BillingClient({
                         <div className="flex items-end justify-between">
                             <div>
                                 <p
-                                    className="text-xs font-bold uppercase tracking-wider mb-0.5"
-                                    style={{ color: "#8a8070" }}
+                                    className="text-xs font-bold mb-0.5"
+                                    style={{ color: "#a89d8c" }}
                                 >
                                     Upgrade to
                                 </p>
@@ -687,7 +665,7 @@ export default function BillingClient({
                                 >
                                     {billingInterval === "monthly" ? "$15" : "$12"}
                                 </p>
-                                <p className="text-xs" style={{ color: "#8a8070" }}>
+                                <p className="text-xs" style={{ color: "#a89d8c" }}>
                                     {billingInterval === "monthly" ? "per month" : "per month, billed $144/yr"}
                                 </p>
                             </div>
@@ -725,7 +703,7 @@ export default function BillingClient({
                                         className="text-xs px-2 py-0.5 rounded-[2px]"
                                         style={{
                                             background: "#f5f2eb",
-                                            color: "#8a8070",
+                                            color: "#665d50",
                                         }}
                                     >
                                         {note}
@@ -741,11 +719,11 @@ export default function BillingClient({
                             ref={inlineCTARef}
                             onClick={handleUpgrade}
                             disabled={!paddleReady || checkoutOpen}
-                            className="w-full flex items-center justify-center gap-2 rounded-[4px] px-6 py-3.5 text-sm font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full flex items-center justify-center gap-2 rounded-[4px] px-6 py-3.5 text-sm font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             style={{
-                                background: "#e8500a",
+                                background: "#b83a06",
                                 color: "white",
-                                border: "1.5px solid #e8500a",
+                                border: "1.5px solid #b83a06",
                                 boxShadow: "3px 3px 0 #1a1714",
                             }}
                         >
@@ -755,7 +733,7 @@ export default function BillingClient({
                         </button>
                         <p
                             className="text-xs text-center mt-3"
-                            style={{ color: "#8a8070" }}
+                            style={{ color: "#665d50" }}
                         >
                             {hadTrial
                                 ? billingInterval === "monthly"
@@ -781,11 +759,11 @@ export default function BillingClient({
                 <button
                     onClick={handleUpgrade}
                     disabled={!paddleReady || checkoutOpen}
-                    className="w-full flex items-center justify-center gap-2 rounded-[4px] px-6 py-3.5 text-sm font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 rounded-[4px] px-6 py-3.5 text-sm font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{
-                        background: "#e8500a",
+                        background: "#b83a06",
                         color: "white",
-                        border: "1.5px solid #e8500a",
+                        border: "1.5px solid #b83a06",
                         boxShadow: "3px 3px 0 #1a1714",
                     }}
                 >
@@ -817,16 +795,9 @@ function CancelModal({
     onCancel: () => void;
 }) {
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            style={{ background: "rgba(26,23,20,0.5)" }}
-        >
-            <div
-                className="w-full max-w-sm rounded-[4px] p-8"
-                style={{ background: "#f5f2eb", border: "1.5px solid #1a1714" }}
-            >
+        <Modal label="Cancel subscription?" onClose={onKeep} busy={cancelling} size="sm" className="p-8">
                 <div className="flex items-center gap-3 mb-4">
-                    <AlertCircle size={20} style={{ color: "#d32f2f" }} />
+                    <AlertCircle size={20} style={{ color: "#b71c1c" }} />
                     <h3
                         style={{
                             fontFamily: "var(--font-head)",
@@ -865,14 +836,13 @@ function CancelModal({
                         className="flex-1 rounded-[4px] px-4 py-2.5 text-sm font-semibold cursor-pointer"
                         style={{
                             background: cancelling ? "#e4dfd4" : "#d32f2f",
-                            color: cancelling ? "#8a8070" : "white",
+                            color: cancelling ? "#665d50" : "white",
                             border: `1.5px solid ${cancelling ? "#e4dfd4" : "#d32f2f"}`,
                         }}
                     >
-                        {cancelling ? "Cancelling..." : "Yes, cancel"}
+                        {cancelling ? <Busy>Cancelling…</Busy> : "Yes, cancel"}
                     </button>
                 </div>
-            </div>
-        </div>
+        </Modal>
     );
 }

@@ -1,10 +1,13 @@
 "use client";
+import Busy from "@/components/ui/Busy";
+import Modal from "@/components/ui/Modal";
 import DiscardConfirmModal from "@/components/ui/DiscardConfirmModal";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { X, ChevronDown } from "lucide-react";
 import { useToast } from "@/lib/use-toast";
+import { notifySubscribers } from "@/lib/notify-subscribers";
 
 type IncidentStatus = "investigating" | "identified" | "monitoring" | "resolved";
 
@@ -38,7 +41,7 @@ const statusOptions: {
   {
     value: "investigating",
     label: "Investigating",
-    color: "#e8500a",
+    color: "#b83a06",
     bg: "rgba(232,80,10,0.08)",
     border: "#e8500a",
   },
@@ -161,19 +164,13 @@ export default function PostUpdateModal({
       }
     }
 
-    fetch("/api/notify-subscribers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        status_page_id: statusPageId,
-        incidentTitle,
-        incidentStatus: status,
-        incidentMessage: message,
-      }),
-    }).catch((err) => console.error("Notification failed:", err));
+    void notifySubscribers(
+      { status_page_id: statusPageId, incidentTitle: incidentTitle, incidentStatus: status, incidentMessage: message.trim() },
+      { success, error: showError },
+    );
 
     onSuccess(incidentId, status, newUpdate as IncidentUpdate);
-    success("Update Posted Successfully!");
+    success("Update posted to your page.");
     setLoading(false);
     onClose();
     router.refresh();
@@ -181,19 +178,7 @@ export default function PostUpdateModal({
 
   return (
     <>
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: "rgba(26,23,20,0.5)" }}
-      onClick={handleClose}
-    >
-      <div
-        className="w-full max-w-md bg-white rounded-[4px]"
-        style={{
-          border: "1.5px solid #1a1714",
-          boxShadow: "6px 6px 0 #1a1714",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal label="Post update" onClose={handleClose} busy={loading}>
         {/* Header */}
         <div
           className="flex items-center justify-between px-8 pt-7 pb-6"
@@ -212,9 +197,9 @@ export default function PostUpdateModal({
           <button
             onClick={handleClose}
             className="transition-colors rounded-[4px] p-1 cursor-pointer"
-            style={{ color: "#8a8070" }}
+            style={{ color: "#665d50" }}
             onMouseEnter={(e) => (e.currentTarget.style.color = "#1a1714")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "#8a8070")}
+            onMouseLeave={(e) => (e.currentTarget.style.color = "#665d50")}
           >
             <X size={18} />
           </button>
@@ -229,12 +214,14 @@ export default function PostUpdateModal({
           {/* Message */}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              htmlFor="post-update-modal-update-message"
+              className="text-sm font-semibold"
               style={{ color: "#3d3830" }}
             >
               Update message
             </label>
             <textarea
+              id="post-update-modal-update-message"
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value);
@@ -242,16 +229,16 @@ export default function PostUpdateModal({
               }}
               placeholder="Describe what's happening with this incident..."
               rows={4}
-              className="rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4] resize-none"
+              className="rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163] resize-none"
               style={{
-                border: `1.5px solid ${fieldErrors.message ? "#d32f2f" : "#e4dfd4"}`,
+                border: `1.5px solid ${fieldErrors.message ? "#d32f2f" : "#8a8070"}`,
                 color: "#1a1714",
               }}
               maxLength={1000}
               autoFocus
             />
             {fieldErrors.message && (
-              <span className="text-xs" style={{ color: "#d32f2f" }}>
+              <span className="text-xs" style={{ color: "#b71c1c" }}>
                 {fieldErrors.message}
               </span>
             )}
@@ -260,7 +247,7 @@ export default function PostUpdateModal({
           {/* Status — custom dropdown */}
           <div className="flex flex-col gap-2">
             <label
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              className="text-sm font-semibold"
               style={{ color: "#3d3830" }}
             >
               Status
@@ -281,7 +268,7 @@ export default function PostUpdateModal({
               >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-bold uppercase tracking-wide"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-bold"
                     style={{
                       background: selectedOption.bg,
                       color: selectedOption.color,
@@ -295,7 +282,7 @@ export default function PostUpdateModal({
                 <ChevronDown
                   size={16}
                   style={{
-                    color: "#8a8070",
+                    color: "#665d50",
                     transform: dropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
                     transition: "transform 150ms",
                   }}
@@ -330,7 +317,7 @@ export default function PostUpdateModal({
                       }}
                     >
                       <span
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-bold uppercase tracking-wide"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-bold"
                         style={{
                           background: option.bg,
                           color: option.color,
@@ -376,14 +363,14 @@ export default function PostUpdateModal({
               disabled={loading}
               className="flex-1 rounded-[4px] px-4 py-3 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
-                background: loading ? "#8a8070" : "#1a1714",
+                background: loading ? "#665d50" : "#1a1714",
                 border: "1.5px solid #1a1714",
                 color: "#f5f2eb",
               }}
               onMouseEnter={(e) => {
                 if (!loading) {
-                  e.currentTarget.style.background = "#e8500a";
-                  e.currentTarget.style.borderColor = "#e8500a";
+                  e.currentTarget.style.background = "#b83a06";
+                  e.currentTarget.style.borderColor = "#b83a06";
                 }
               }}
               onMouseLeave={(e) => {
@@ -393,12 +380,11 @@ export default function PostUpdateModal({
                 }
               }}
             >
-              {loading ? "Posting..." : "Post update"}
+              {loading ? <Busy>Posting…</Busy> : "Post update"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
     <DiscardConfirmModal isOpen={showDiscard} onConfirm={onClose} onCancel={() => setShowDiscard(false)} />
     </>
   );

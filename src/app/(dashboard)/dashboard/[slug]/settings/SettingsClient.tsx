@@ -1,5 +1,6 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
@@ -113,22 +114,22 @@ export default function SettingsClient({ page, plan }: Props) {
                                     color: "#1a1714",
                                 }}
                             >
-                                Custom Domain
+                                Custom domain
                             </h2>
                             <p
                                 className="text-sm mt-0.5"
-                                style={{ color: "#8a8070" }}
+                                style={{ color: "#665d50" }}
                             >
                                 Serve your status page from your own domain
                             </p>
                         </div>
                         {/* Pro badge */}
                         <span
-                            className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-[2px] flex-shrink-0"
+                            className="text-xs font-bold px-2.5 py-1 rounded-[2px] flex-shrink-0"
                             style={{
                                 background: isPro ? "#e8f5ee" : "#f5f2eb",
                                 border: `1.5px solid ${isPro ? "#1a7a4a" : "#e4dfd4"}`,
-                                color: isPro ? "#1a7a4a" : "#8a8070",
+                                color: isPro ? "#1a7a4a" : "#665d50",
                             }}
                         >
                             Pro
@@ -154,7 +155,7 @@ export default function SettingsClient({ page, plan }: Props) {
                             </p>
                             <p
                                 className="text-sm mt-1"
-                                style={{ color: "#8a8070" }}
+                                style={{ color: "#665d50" }}
                             >
                                 Upgrade to serve your status page from{" "}
                                 <span
@@ -171,12 +172,12 @@ export default function SettingsClient({ page, plan }: Props) {
                                 href="/billing"
                                 className="inline-block mt-4 px-4 py-2 rounded-[4px] text-sm font-semibold no-underline transition-all"
                                 style={{
-                                    background: "#e8500a",
+                                    background: "#b83a06",
                                     color: "white",
-                                    border: "1.5px solid #e8500a",
+                                    border: "1.5px solid #b83a06",
                                 }}
                             >
-                                Upgrade to Pro →
+                                Upgrade to Pro
                             </Link>
                         </div>
                     ) : (
@@ -185,19 +186,21 @@ export default function SettingsClient({ page, plan }: Props) {
                             {/* Input + Save inline */}
                             <div className="flex flex-col gap-2">
                                 <label
-                                    className="text-xs font-semibold uppercase tracking-[0.08em]"
+                                    htmlFor="settings-client-your-domain"
+                                    className="text-sm font-semibold"
                                     style={{ color: "#3d3830" }}
                                 >
                                     Your domain
                                 </label>
                                 <div className="flex flex-col sm:flex-row items-stretch gap-2">
                                     <input
+                                        id="settings-client-your-domain"
                                         type="text"
                                         value={domain}
                                         onChange={(e) => setDomain(e.target.value)}
                                         placeholder="status.yoursite.com"
                                         disabled={saving || removing}
-                                        className="flex-1 rounded-[4px] px-4 py-3 text-sm outline-none bg-white placeholder:text-[#c4bfb4] disabled:opacity-50"
+                                        className="flex-1 rounded-[4px] px-4 py-3 text-base sm:text-sm bg-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a1714] placeholder:text-[#7a7163] disabled:opacity-50"
                                         style={{
                                             border: "1.5px solid #e4dfd4",
                                             color: "#1a1714",
@@ -211,10 +214,10 @@ export default function SettingsClient({ page, plan }: Props) {
                                         disabled={
                                             saving || removing || !domain.trim()
                                         }
-                                        className="px-5 py-3 rounded-[4px] text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#e8500a] hover:border-[#e8500a] whitespace-nowrap"
+                                        className="px-5 py-3 rounded-[4px] text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer bg-[#1a1714] text-[#f5f2eb] border-[1.5px] border-[#1a1714] hover:bg-[#b83a06] hover:border-[#b83a06] whitespace-nowrap"
                                     >
                                         {saving
-                                            ? "Saving…"
+                                            ? <Busy>Saving…</Busy>
                                             : hasExistingDomain
                                               ? "Update domain"
                                               : "Save domain"}
@@ -222,7 +225,7 @@ export default function SettingsClient({ page, plan }: Props) {
                                 </div>
                                 <p
                                     className="text-xs"
-                                    style={{ color: "#8a8070" }}
+                                    style={{ color: "#665d50" }}
                                 >
                                     No http:// - just the hostname, e.g.{" "}
                                     <span style={{ color: "#1a1714" }}>
@@ -240,11 +243,11 @@ export default function SettingsClient({ page, plan }: Props) {
                                         className="px-5 py-2 rounded-[4px] text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                         style={{
                                             background: "transparent",
-                                            color: "#d32f2f",
+                                            color: "#b71c1c",
                                             border: "1.5px solid #e4dfd4",
                                         }}
                                     >
-                                        {removing ? "Removing…" : "Remove domain"}
+                                        {removing ? <Busy>Removing…</Busy> : "Remove domain"}
                                     </button>
                                 </div>
                             )}
@@ -260,14 +263,14 @@ export default function SettingsClient({ page, plan }: Props) {
                                 >
                                     <div>
                                         <p
-                                            className="text-xs font-semibold uppercase tracking-[0.08em] mb-2"
+                                            className="text-xs font-semibold mb-2"
                                             style={{ color: "#3d3830" }}
                                         >
                                             DNS Setup Required
                                         </p>
                                         <p
                                             className="text-sm"
-                                            style={{ color: "#8a8070" }}
+                                            style={{ color: "#665d50" }}
                                         >
                                             Add this CNAME record with your DNS
                                             provider. Changes can take up to 24
@@ -295,9 +298,9 @@ export default function SettingsClient({ page, plan }: Props) {
                                                 (h) => (
                                                     <span
                                                         key={h}
-                                                        className="text-xs font-semibold uppercase tracking-[0.08em]"
+                                                        className="text-xs font-semibold"
                                                         style={{
-                                                            color: "#8a8070",
+                                                            color: "#665d50",
                                                         }}
                                                     >
                                                         {h}
@@ -351,7 +354,7 @@ export default function SettingsClient({ page, plan }: Props) {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="inline-flex items-center gap-1 font-medium no-underline"
-                                                style={{ color: "#e8500a" }}
+                                                style={{ color: "#b83a06" }}
                                             >
                                                 {page.custom_domain}
                                                 <ExternalLink size={11} />

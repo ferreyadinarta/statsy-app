@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote-client/rsc";
 import remarkGfm from "remark-gfm";
-import { getAllPosts, getPost } from "@/lib/blog";
+import { getAllPosts, getPost, type BlogPostMeta } from "@/lib/blog";
 import QuickAnswer from "@/components/blog/QuickAnswer";
 import Callout from "@/components/blog/Callout";
 import CtaButton from "@/components/blog/CtaButton";
@@ -46,6 +46,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+// Shared tag words count more when few posts use them.
+function relatedPosts(slug: string, posts: BlogPostMeta[]): BlogPostMeta[] {
+  const words = (p?: BlogPostMeta) => [...new Set((p?.tags ?? []).flatMap((t) => t.split("-")))];
+  const uses = new Map<string, number>();
+  for (const w of posts.flatMap((p) => words(p))) uses.set(w, (uses.get(w) ?? 0) + 1);
+  const wanted = new Set(words(posts.find((p) => p.slug === slug)));
+  const score = (p: BlogPostMeta) =>
+    words(p).reduce((sum, w) => sum + (wanted.has(w) ? 1 / (uses.get(w) ?? 1) : 0), 0);
+  return posts
+    .filter((p) => p.slug !== slug)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, 2);
+}
+
 const components = { QuickAnswer, Callout, CtaButton };
 
 export default async function BlogPost({ params }: PageProps) {
@@ -80,7 +94,7 @@ export default async function BlogPost({ params }: PageProps) {
   };
 
   const allPosts = await getAllPosts();
-  const related = allPosts.filter((p) => p.slug !== slug).slice(0, 2);
+  const related = relatedPosts(slug, allPosts);
 
   return (
     <>
@@ -235,16 +249,16 @@ export default async function BlogPost({ params }: PageProps) {
               </h3>
               <p
                 className="text-sm mb-5"
-                style={{ color: "#8a8070" }}
+                style={{ color: "#a89d8c" }}
               >
-                Free forever. No credit card. Live in minutes.
+                Paste your URL and the page is live. Free for 3 services, no card.
               </p>
               <Link
                 href="/signup"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[4px] no-underline text-sm font-semibold"
                 style={{ background: "#e8500a", color: "#ffffff" }}
               >
-                Create your status page →
+                Create your status page
               </Link>
             </div>
           </div>
@@ -252,7 +266,7 @@ export default async function BlogPost({ params }: PageProps) {
           {related.length > 0 && (
             <div className="mt-16">
               <h3
-                className="text-sm font-semibold mb-6 uppercase tracking-wider"
+                className="text-sm font-semibold mb-6"
                 style={{ color: "#8a8070" }}
               >
                 More articles

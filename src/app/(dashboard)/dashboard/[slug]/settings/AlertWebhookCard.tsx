@@ -1,5 +1,6 @@
 "use client";
 
+import Busy from "@/components/ui/Busy";
 import { useState } from "react";
 import { useToast } from "@/lib/use-toast";
 import type { WebhookKind } from "@/lib/monitoring/webhooks";
@@ -30,6 +31,10 @@ export default function AlertWebhookCard({ pageId, initialKind }: { pageId: stri
 
   function connect(e: React.FormEvent) {
     e.preventDefault();
+    if (!url.trim()) {
+      setError("Paste a webhook URL from Discord or Slack first.");
+      return;
+    }
     send(
       () => fetch("/api/alert-webhook", {
         method: "POST",
@@ -57,7 +62,7 @@ export default function AlertWebhookCard({ pageId, initialKind }: { pageId: stri
         <h2 style={{ fontFamily: "var(--font-head)", fontWeight: 800, fontSize: "1.1rem", letterSpacing: "-0.02em", color: "#1a1714" }}>
           Discord and Slack alerts
         </h2>
-        <p className="text-sm mt-0.5" style={{ color: "#6b6358" }}>
+        <p className="text-sm mt-0.5" style={{ color: "#665d50" }}>
           Get a message in your channel when a monitored service goes down or recovers.
         </p>
       </div>
@@ -70,41 +75,48 @@ export default function AlertWebhookCard({ pageId, initialKind }: { pageId: stri
               onClick={disconnect}
               disabled={busy}
               className="px-4 py-2 rounded-[4px] text-sm font-medium cursor-pointer disabled:opacity-50"
-              style={{ color: "#d32f2f", border: "1.5px solid #e4dfd4" }}
+              style={{ color: "#b71c1c", border: "1.5px solid #e4dfd4" }}
             >
-              {busy ? "Disconnecting…" : "Disconnect"}
+              {busy ? <Busy>Disconnecting…</Busy> : "Disconnect"}
             </button>
           </div>
         ) : (
           <form onSubmit={connect} noValidate>
-            <label htmlFor="webhook-url" className="block text-xs font-semibold uppercase tracking-[0.08em] mb-2" style={{ color: "#3d3830" }}>
+            <label htmlFor="webhook-url" className="block text-sm font-semibold mb-2" style={{ color: "#3d3830" }}>
               Webhook URL
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 id="webhook-url"
                 type="url"
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={!!error}
+                aria-describedby={error ? "webhook-error" : "webhook-help"}
                 value={url}
                 onChange={(e) => { setUrl(e.target.value); setError(null); }}
                 placeholder="https://discord.com/api/webhooks/…"
                 disabled={busy}
-                className="flex-1 min-w-0 rounded-[4px] px-4 py-3 text-sm bg-white placeholder:text-[#a39b8d] outline-none focus-visible:ring-2 focus-visible:ring-[#e8500a]"
-                style={{ border: `1.5px solid ${error ? "#d32f2f" : "#e4dfd4"}`, color: "#1a1714" }}
+                className="flex-1 min-w-0 rounded-[4px] px-4 py-3 text-sm bg-white placeholder:text-[#7a7163] outline-none focus-visible:ring-2 focus-visible:ring-[#e8500a]"
+                style={{ border: `1.5px solid ${error ? "#d32f2f" : "#8a8070"}`, color: "#1a1714" }}
               />
               <button
                 type="submit"
-                disabled={busy || !url.trim()}
-                className="px-5 py-3 rounded-[4px] text-sm font-semibold text-[#f5f2eb] bg-[#1a1714] hover:bg-[#c94008] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                disabled={busy}
+                className="px-5 py-3 rounded-[4px] text-sm font-semibold text-[#f5f2eb] bg-[#1a1714] hover:bg-[#b83a06] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
               >
-                {busy ? "Sending test…" : "Connect"}
+                {busy ? <Busy>Sending test…</Busy> : "Connect"}
               </button>
             </div>
-            <p className="text-xs mt-2" style={{ color: "#6b6358" }}>
-              Discord: Channel settings, Integrations, Webhooks. Slack: create an app with Incoming Webhooks.
+            <p id="webhook-help" className="text-sm mt-3" style={{ color: "#665d50" }}>
+              Where to find it:{" "}
+              <a href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#b83a06]">Discord guide</a>
+              {" or "}
+              <a href="https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#b83a06]">Slack guide</a>
             </p>
           </form>
         )}
-        <p role="alert" className="text-sm mt-2 empty:hidden" style={{ color: "#d32f2f" }}>{error}</p>
+        <p id="webhook-error" role="alert" className="text-sm mt-2 empty:hidden" style={{ color: "#b71c1c" }}>{error}</p>
       </div>
     </section>
   );
