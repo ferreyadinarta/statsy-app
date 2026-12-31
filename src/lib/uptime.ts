@@ -6,7 +6,10 @@ export type DailyStat = {
   response_ms_total: number;
 };
 
-export type UptimeDay = { day: string; uptime: number | null };
+// quiet: not measured, but the service existed and nobody reported an incident.
+export type UptimeDay = { day: string; uptime: number | null; quiet?: boolean };
+
+export type ReportedIncident = { created_at: string; status: string; incident_updates: { created_at: string }[] };
 
 export type ServiceUptime = {
   days: UptimeDay[];
@@ -79,10 +82,19 @@ export function buildUptime(rows: DailyStat[], days: number, today: Date, withRe
 
 export const MIN_CHART_DAYS = 5;
 
-// Starts the chart at the first measured day; too little history gives no chart.
-export function chartDays(days: UptimeDay[]): UptimeDay[] {
-  if (days.filter((d) => d.uptime !== null).length < MIN_CHART_DAYS) return [];
-  return days.slice(days.findIndex((d) => d.uptime !== null));
+// Always the full row. Marks quiet days, up to the first measured one.
+export function chartDays(days: UptimeDay[], serviceCreatedAt: string, incidents: ReportedIncident[]): UptimeDay[] {
+  const utcDay = (date: string) => new Date(date).toISOString().slice(0, 10);
+  const created = utcDay(serviceCreatedAt);
+  const spans = incidents.map((i) => {
+    const dates = [i.created_at, ...i.incident_updates.map((u) => u.created_at)].map(utcDay).sort();
+    return { from: dates[0], to: i.status === "resolved" ? dates[dates.length - 1] : "9999" };
+  });
+  const firstMeasured = days.findIndex((d) => d.uptime !== null);
+  return days.map((d, i) => {
+    const quiet = (firstMeasured < 0 || i < firstMeasured) && d.day >= created && !spans.some((s) => d.day >= s.from && d.day <= s.to);
+    return quiet ? { ...d, quiet } : d;
+  });
 }
 
 export function responseChartDays(days: ResponseDay[] = []): ResponseDay[] {
@@ -110,8 +122,8 @@ export function uptimeSpan(u: Pick<ServiceUptime, "days" | "measuredDays">): str
   return u.days.at(-1)?.uptime != null ? "uptime today" : "uptime over 1 day";
 }
 
-export function uptimeColor(uptime: number | null): string {
-  if (uptime === null) return "#e4dfd4";
+export function uptimeColor(uptime: number | null, quiet = false): string {
+  if (uptime === null) return quiet ? "#a3cdb4" : "#e4dfd4";
   if (uptime >= 99) return "#1a7a4a";
   return uptime >= 90 ? "#e8500a" : "#d32f2f";
 }

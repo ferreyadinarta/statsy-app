@@ -1,5 +1,10 @@
 import { uptimeColor, type UptimeDay } from "@/lib/uptime";
 
+function dayLabel(d: UptimeDay): string {
+  if (d.uptime !== null) return `${d.uptime}% uptime`;
+  return d.quiet ? "no incident reported" : "no data";
+}
+
 export default function UptimeStrip({ days, height = 20 }: { days: UptimeDay[]; height?: number }) {
   const known = days.filter((d) => d.uptime !== null).length;
   return (
@@ -14,9 +19,8 @@ export default function UptimeStrip({ days, height = 20 }: { days: UptimeDay[]; 
           key={d.day}
           // Phones only have room for the last 30 days.
           className={`flex-1 min-w-0 rounded-[1px] ${i < days.length - 30 ? "hidden sm:block" : ""}`}
-          // Days without data stay short, so a new page doesn't look broken.
-          style={{ height: d.uptime === null ? 4 : height, background: uptimeColor(d.uptime) }}
-          title={`${d.day}: ${d.uptime === null ? "no data" : `${d.uptime}% uptime`}`}
+          style={{ height, background: uptimeColor(d.uptime, d.quiet) }}
+          title={`${d.day}: ${dayLabel(d)}`}
         />
       ))}
     </div>

@@ -8,7 +8,7 @@ import { Wrench, Calendar } from "lucide-react";
 import UptimeStrip from "@/components/UptimeStrip";
 import SubscribeButton from "@/components/public/SubscribeButton";
 import { getOverallStatus, OVERALL_LABEL, statusHeadline } from "@/lib/overall-status";
-import { chartDays, uptimeSpan, type ServiceUptime, type UptimeMap } from "@/lib/uptime";
+import { chartDays, uptimeColor, uptimeSpan, type UptimeDay, type UptimeMap } from "@/lib/uptime";
 import {
   computeUptimeBars as computeBars,
   maintenanceDayKeys,
@@ -279,17 +279,14 @@ function MaintenanceBanner({
   );
 }
 
-function ServiceHistory({ uptime }: { uptime: ServiceUptime }) {
-  const days = chartDays(uptime.days);
-  const total = <span className="font-semibold" style={{ color: "#1a1714" }}>{uptime.uptimePct}% {uptimeSpan(uptime)}</span>;
-  if (days.length === 0) return <p className="text-xs mt-1.5">{total}</p>;
+function ServiceHistory({ days, total }: { days: UptimeDay[]; total: string | null }) {
   return (
     <div className="mt-3">
       <UptimeStrip days={days} height={24} />
       <div className="flex justify-between text-xs mt-1.5" style={{ color: "#665d50" }}>
         <span className="sm:hidden">{Math.min(days.length, 30) - 1} days ago</span>
         <span className="hidden sm:inline">{days.length - 1} days ago</span>
-        {total}
+        {total && <span className="font-semibold" style={{ color: "#1a1714" }}>{total}</span>}
         <span>Today</span>
       </div>
     </div>
@@ -494,6 +491,16 @@ export default function PublicStatusPageClient({
   const streak = computeStreak();
   const hasIssue = overallStatus === "outage" || overallStatus === "degraded" || overallStatus === "incident";
   const hasUptime = services.some((s) => uptime[s.id]);
+  // Services without monitoring still get a row, from the same days.
+  const blankDays: UptimeDay[] = (Object.values(uptime)[0]?.days ?? []).map(({ day }) => ({ day, uptime: null }));
+  const charts = Object.fromEntries(services.map((s) => {
+    const days = chartDays(uptime[s.id]?.days ?? blankDays, s.created_at, incidents);
+    const last = days.length - 1;
+    // A service marked as down or slow by hand is not quiet today.
+    if (last >= 0 && s.status !== "operational" && days[last].quiet) days[last] = { ...days[last], quiet: false };
+    return [s.id, days];
+  }));
+  const hasQuietDays = Object.values(charts).some((days) => days.some((d) => d.quiet));
   const pastIncidents = incidents.filter((i) => i.status === "resolved");
   const upcomingMaintenance = maintenance.filter((m) => m.state === "scheduled");
   const ongoingMaintenance = maintenance.filter((m) => m.state === "in_progress");
@@ -599,11 +606,22 @@ export default function PublicStatusPageClient({
                     </span>
                   </div>
                   </div>
-                  {uptime[service.id] && <ServiceHistory uptime={uptime[service.id]} />}
+                  {charts[service.id].length > 0 && (
+                    <ServiceHistory
+                      days={charts[service.id]}
+                      total={uptime[service.id] ? `${uptime[service.id].uptimePct}% ${uptimeSpan(uptime[service.id])}` : null}
+                    />
+                  )}
                 </div>
               );
             })}
           </div>
+        )}
+        {hasQuietDays && (
+          <p className="flex items-center gap-2 text-xs mt-3" style={{ color: "#665d50" }}>
+            <span className="w-2.5 h-3 rounded-[1px] flex-shrink-0" style={{ background: uptimeColor(null, true) }} />
+            No incident reported, uptime not measured
+          </p>
         )}
       </section>
 

@@ -47,12 +47,19 @@ describe("uptime", () => {
     const { a: old } = buildUptime([{ ...row, day: "2026-12-20" }], 90, today);
     expect(uptimeSpan(old)).toBe("uptime over 1 day");
   });
-  it("charts from the first measured day, once there are enough", () => {
-    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ ...row, day: `2026-12-${31 - i}` }));
-    expect(chartDays(buildUptime(rows(4), 90, today).a.days)).toEqual([]);
-    const week = chartDays(buildUptime(rows(7), 90, today).a.days);
-    expect(week).toHaveLength(7);
-    expect(week[0].uptime).not.toBeNull();
+  it("shows the full row and marks quiet days before measuring began", () => {
+    const { a } = buildUptime([{ ...row, day: "2026-12-29" }, row], 10, today);
+    const incident = {
+      created_at: "2026-12-26T08:00:00Z", status: "resolved",
+      incident_updates: [{ created_at: "2026-12-27T01:00:00Z" }],
+    };
+    const chart = chartDays(a.days, "2026-12-24T12:00:00Z", [incident]);
+    expect(chart).toHaveLength(10);
+    // Not before the service existed, not on incident days, not in gaps after measuring began.
+    expect(chart.filter((d) => d.quiet).map((d) => d.day)).toEqual(["2026-12-24", "2026-12-25", "2026-12-28"]);
+    expect(chart.filter((d) => d.uptime !== null)).toHaveLength(2);
+    const open = chartDays(a.days, "2026-12-24T12:00:00Z", [{ ...incident, status: "monitoring" }]);
+    expect(open.filter((d) => d.quiet)).toHaveLength(2);
   });
   it("keeps days without checks unknown", () => {
     const { a } = buildUptime([row], 7, today);

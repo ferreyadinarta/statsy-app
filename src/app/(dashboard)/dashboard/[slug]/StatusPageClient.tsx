@@ -475,6 +475,7 @@ function getStatusLabel(status: Service["status"]) {
 
 function ServiceCard({
     service,
+    incidents,
     uptime,
     paused,
     isNew,
@@ -483,6 +484,7 @@ function ServiceCard({
     onAddMonitoring,
 }: {
     service: Service;
+    incidents: Incident[];
     uptime?: ServiceUptime;
     paused: boolean;
     isNew: boolean;
@@ -492,7 +494,7 @@ function ServiceCard({
 }) {
     const colors = getStatusColor(service.status);
     const healthy = service.status === "operational";
-    const chart = uptime ? chartDays(uptime.days) : [];
+    const chart = uptime ? chartDays(uptime.days, service.created_at, incidents) : [];
     return (
         <div
             className={`px-5 py-4 rounded-[4px] ${isNew ? "row-enter" : ""}`}
@@ -862,6 +864,7 @@ export default function StatusPageClient({
                             <ServiceCard
                                 key={service.id}
                                 service={service}
+                                incidents={initialIncidents}
                                 uptime={uptime[service.id]}
                                 paused={overLimitServiceIds.has(service.id)}
                                 isNew={!knownIds.has(service.id)}
