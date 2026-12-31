@@ -6,6 +6,7 @@ import { getAllPosts, getPost, type BlogPostMeta } from "@/lib/blog";
 import QuickAnswer from "@/components/blog/QuickAnswer";
 import Callout from "@/components/blog/Callout";
 import CtaButton from "@/components/blog/CtaButton";
+import CopyMessage from "@/components/blog/CopyMessage";
 import ScrollToTop from "@/components/blog/ScrollToTop";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import ShareButtons from "@/components/blog/ShareButtons";
@@ -62,7 +63,7 @@ function relatedPosts(slug: string, posts: BlogPostMeta[]): BlogPostMeta[] {
     .slice(0, 2);
 }
 
-const components = { QuickAnswer, Callout, CtaButton };
+const components = { QuickAnswer, Callout, CtaButton, blockquote: CopyMessage };
 
 export default async function BlogPost({ params }: PageProps) {
   const { slug } = await params;

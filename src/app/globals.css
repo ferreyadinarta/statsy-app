@@ -248,12 +248,21 @@
   padding: 0;
   color: inherit;
 }
-.blog-article blockquote {
-  border-left: 3px solid #e8500a;
-  padding-left: 1.25rem;
+.copy-message {
+  background: white;
+  border: 1.5px solid #1a1714;
+  border-radius: 4px;
+  padding: 1.125rem 1.25rem;
   margin: 1.5rem 0;
-  color: #3d3830;
-  font-style: italic;
+}
+.copy-message blockquote {
+  margin-bottom: 1rem;
+}
+.copy-message p {
+  white-space: pre-line;
+}
+.copy-message p:last-child {
+  margin-bottom: 0;
 }
 .blog-article table {
   display: block;

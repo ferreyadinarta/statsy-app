@@ -3,6 +3,12 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-31 (third entry)
+- Did: maintenance-message-examples now has 20 messages, a new title, and headings for "website maintenance", "website downtime", "system maintenance" and "maintenance page examples". Four more posts link to it. Every quoted message on the blog has a copy button, and multi-line templates keep their line breaks.
+- Why: the query list for the page shows its biggest searches at positions 43 to 65, so ranking is the problem and not the snippet.
+- Next: leave this page alone until the check date. More links from other sites would help it most.
+- Check on: 2027-01-21
+
 ## 2026-12-31 (second entry, new way of working)
 - Did: restructured maintenance-message-examples (short messages first, 16 in total) and degraded-vs-outage (comparison table first). Added inbound links to both alternatives posts and to degraded-vs-outage.
 - Why: 1,372 impr at 25.9 and 173 impr at 15.9, the two biggest openings. The first screen of both was introduction, not the answer. This replaces the 12-29 maintenance edit, so measure from today.
