@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { signupSource } from "@/lib/signup-source";
 
 export function OAuthButtons({ next }: { next?: string }) {
   const [loadingProvider, setLoadingProvider] = useState<"google" | "github" | null>(null);
@@ -14,6 +15,7 @@ export function OAuthButtons({ next }: { next?: string }) {
     setFailed(false);
     // A cookie, because the sign-in provider only returns to the exact callback address.
     document.cookie = `statsy_next=${encodeURIComponent(next ?? "")}; path=/callback; max-age=${next ? 600 : 0}; samesite=lax`;
+    document.cookie = `statsy_source=${encodeURIComponent(signupSource())}; path=/callback; max-age=600; samesite=lax`;
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
     if (error) {
       setFailed(true);

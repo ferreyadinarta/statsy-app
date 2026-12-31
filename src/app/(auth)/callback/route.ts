@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cleanSource } from "@/lib/seo-insights";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
@@ -27,8 +28,14 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}${next}`);
     }
   } else if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      const source = cleanSource((await cookies()).get("statsy_source")?.value);
+      // A new Google or GitHub account: record what brought them, like the email form does.
+      if (source && data.user && !data.user.user_metadata?.source && Date.now() - Date.parse(data.user.created_at) < 10 * 60_000) {
+        const { error: sourceError } = await supabase.auth.updateUser({ data: { source } });
+        if (sourceError) console.error("[callback] source not saved:", sourceError.message);
+      }
       return NextResponse.redirect(`${origin}${next}`);
     }
   }

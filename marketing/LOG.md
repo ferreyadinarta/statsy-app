@@ -3,6 +3,11 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2026-12-31 (fourth entry)
+- Did: signup sources now survive the trip from the homepage to signup, for email, Google and GitHub accounts. Before, a visitor from a badge or a campaign link was recorded as "/". Server functions moved next to the database, and status pages load their data in parallel.
+- Rejected: "Freshping alternative" (it closed in March 2026, but strong sites already hold the results) and "Freshstatus alternative" (no official source says it closed).
+- Next: from January, read `bySource` to see which links bring signups.
+
 ## 2026-12-31 (third entry)
 - Did: maintenance-message-examples now has 20 messages, a new title, and headings for "website maintenance", "website downtime", "system maintenance" and "maintenance page examples". Four more posts link to it. Every quoted message on the blog has a copy button, and multi-line templates keep their line breaks.
 - Why: the query list for the page shows its biggest searches at positions 43 to 65, so ranking is the problem and not the snippet.

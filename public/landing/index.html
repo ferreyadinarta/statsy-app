@@ -10,6 +10,8 @@
       gtag("js", new Date());
       gtag("config", "G-8100WSM6YH");
       document.documentElement.classList.add("js");
+      // Same as ENTRY_SCRIPT in src/lib/signup-source.ts.
+      try{sessionStorage.getItem("statsy-entry")||sessionStorage.setItem("statsy-entry",new URLSearchParams(location.search).get("utm_source")||(location.pathname!="/"?location.pathname:document.referrer?new URL(document.referrer).hostname:"/"))}catch(e){}
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

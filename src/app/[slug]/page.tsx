@@ -140,34 +140,38 @@ export default async function PublicStatusPage({ params }: PageProps) {
     const dateThreshold = new Date();
     dateThreshold.setDate(dateThreshold.getDate() - daysToShow);
 
-    // Sequential after ownerPlan resolves — daysToShow depends on plan.
-    // Fetching max history (90d) and trimming would save a round trip but wastes bandwidth for free users.
-    const { data: incidents, error: incidentsError } = await supabase
-        .from("incidents")
-        .select(`*, incident_updates(*)`)
-        .eq("status_page_id", page.id)
-        // Open incidents always show, however old.
-        .or(`created_at.gte.${dateThreshold.toISOString()},status.neq.resolved`)
-        .order("created_at", { ascending: false });
+    const allowedServices = (services ?? []).slice(0, PLAN_LIMITS[ownerPlan].services);
 
-    const { data: maintenance, error: maintenanceError } = await supabase
-        .from("maintenance_windows")
-        .select(
-            "id, title, description, starts_at, ends_at, state, started_at, completed_at, maintenance_window_services(service_id)",
-        )
-        .eq("status_page_id", page.id)
-        .gte("ends_at", dateThreshold.toISOString())
-        .order("starts_at", { ascending: false });
+    const [
+        { data: incidents, error: incidentsError },
+        { data: maintenance, error: maintenanceError },
+        uptime,
+    ] = await Promise.all([
+        supabase
+            .from("incidents")
+            .select(`*, incident_updates(*)`)
+            .eq("status_page_id", page.id)
+            // Open incidents always show, however old.
+            .or(`created_at.gte.${dateThreshold.toISOString()},status.neq.resolved`)
+            .order("created_at", { ascending: false }),
+        supabase
+            .from("maintenance_windows")
+            .select(
+                "id, title, description, starts_at, ends_at, state, started_at, completed_at, maintenance_window_services(service_id)",
+            )
+            .eq("status_page_id", page.id)
+            .gte("ends_at", dateThreshold.toISOString())
+            .order("starts_at", { ascending: false }),
+        getUptime(allowedServices.map((s) => s.id), daysToShow),
+    ]);
 
     assertDbAvailable(incidentsError, maintenanceError);
 
     const lastUpdated = computeLastUpdated(services ?? [], incidents ?? []);
 
-    const allowedServices = (services ?? []).slice(0, PLAN_LIMITS[ownerPlan].services);
     const overallStatus = OVERALL_LABEL[
         getOverallStatus(allowedServices, (incidents ?? []).some((i) => i.status !== "resolved"))
     ];
-    const uptime = await getUptime(allowedServices.map((s) => s.id), daysToShow);
 
     const pageUrl = `https://${slug}.statsy.page`;
     const jsonLd = {

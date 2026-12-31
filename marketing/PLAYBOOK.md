@@ -69,8 +69,7 @@ Done 12-31, now cooling down until 01-21: the maintenance examples post (message
 3. Re-check every competitor price in the two alternatives posts, and link to each from two more posts.
 
 ## NEEDS FERREY (open)
-- Request indexing in Search Console for /blog/status-page-outage-message-examples
-- Post the drafts in `marketing/OUTREACH.md`
+- Send the messages and posts Ferrey keeps outside this repo (the drafts here are empty)
 
 ## Experiments
 Columns: started, change, starting numbers, check on, result. Results older than 60 days become one line under Known lessons.

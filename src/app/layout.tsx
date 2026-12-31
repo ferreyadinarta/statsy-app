@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import NavProgress from "@/components/ui/NavProgress";
 import { Toaster } from "@/components/ui/toaster";
+import { ENTRY_SCRIPT } from "@/lib/signup-source";
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({
     return (
         <html lang="en" className="h-full antialiased">
             <head>
+                <script dangerouslySetInnerHTML={{ __html: ENTRY_SCRIPT }} />
                 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8100WSM6YH" />
                 <script dangerouslySetInnerHTML={{ __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-8100WSM6YH');` }} />
                 <link rel="preconnect" href="https://fonts.googleapis.com" />

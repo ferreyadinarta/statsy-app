@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { rememberStartSite } from "@/lib/start-site";
+import { signupSource } from "@/lib/signup-source";
 import { normalizeUrl } from "@/lib/slug";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 
@@ -38,18 +39,6 @@ export default function SignupPage() {
     }
     setWantsPro(params.get("plan") === "pro");
   }, []);
-
-  // Which of our own pages sent this visitor, so we know what brings people in.
-  function signupSource(): string {
-    const campaign = new URLSearchParams(window.location.search).get("utm_source");
-    if (campaign) return campaign;
-    try {
-      const from = new URL(document.referrer);
-      return from.host === window.location.host ? from.pathname : from.hostname;
-    } catch {
-      return "direct";
-    }
-  }
 
   function validate(): boolean {
     const errors: FieldErrors = {};
