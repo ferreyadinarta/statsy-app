@@ -30,7 +30,13 @@ export async function runFirstCheck(
   return {
     check: result.outcome === "up"
       ? { ok: true, message: `It's up. Responded in ${result.responseTimeMs}ms.` }
-      : { ok: false, message: `First check failed: ${result.reason}. Is the URL right?` },
+      : {
+          ok: false,
+          // Common with link shorteners and APIs: the site works, but nothing lives at this address.
+          message: result.statusCode === 404
+            ? "That address says page not found (404), so your page would show it as down. Use a link that always opens."
+            : `First check failed: ${result.reason}. Is the URL right?`,
+        },
     fields: error ? {} : fields,
   };
 }
