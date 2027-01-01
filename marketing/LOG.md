@@ -3,6 +3,13 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2027-01-01
+- Numbers: signups n/a (db_failed) / started monitoring n/a / 6 clicks (+4) / 2,345 impressions (+56%) / position 22.2 (from 24.3), 28d
+- Did: Friday compare. instatus-alternatives and statuspage-alternatives re-checked against Instatus, Better Stack and Atlassian pricing pages. Instatus Pro is $20/mo or $15 billed yearly, with 30s checks and 5,000 subscribers; the post now says so and where Statsy is behind. Better Stack free row fixed (10 monitors, 1,000 subscribers). Description says Jan 2027.
+- Why: instatus-alternatives lost impressions (289 to 91) and "instatus alternative" sits at 13.6. It is #7 for that query, behind vendor and review-site lists. Top results for "best free status page" are Better Stack's own roundup and other vendor lists; Better Stack, Instatus, Pulsetic and Status Tiger get named most.
+- Check on: 2027-01-22
+- NEEDS FERREY: seo-stats `?part=signups` still returns db_failed.
+
 ## 2026-12-31 (fourth entry)
 - Did: signup sources now survive the trip from the homepage to signup, for email, Google and GitHub accounts. Before, a visitor from a badge or a campaign link was recorded as "/". Server functions moved next to the database, and status pages load their data in parallel.
 - Rejected: "Freshping alternative" (it closed in March 2026, but strong sites already hold the results) and "Freshstatus alternative" (no official source says it closed).

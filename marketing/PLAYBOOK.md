@@ -79,6 +79,7 @@ Columns: started, change, starting numbers, check on, result. Results older than
 | 2026-12-03 | New: how-to-reply-to-customer-emails-during-an-outage | none | 2027-01-05 | 87 impr, position 5.6, 0 clicks on 12-28 |
 | 2026-12-31 | maintenance-message-examples: 20 messages, new title, headings for website/system/downtime wording, copy buttons, 4 new inbound links | 1,372 impr, position 25.9 | 2027-01-21 | |
 | 2026-12-31 | degraded-vs-outage: comparison table first, new title | 173 impr, position 15.9 | 2027-01-21 | |
+| 2027-01-01 | instatus-alternatives: prices re-checked, yearly vs monthly and Instatus Pro limits added; statuspage-alternatives date notes | 91 impr, position 15.2 | 2027-01-22 | |
 | 2026-12-10 | New: status-page-outage-message-examples | none | 2027-01-05 | not in Google on 12-28 |
 | 2026-12-17 | New: how-to-build-a-maintenance-page-503 | none | 2027-01-14 | 4 impr on 12-28 |
 
