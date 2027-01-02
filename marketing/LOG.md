@@ -3,6 +3,13 @@
 Newest entry first. One entry per run: date, health check, what was done, why,
 what to check next time. Keep entries short.
 
+## 2027-01-02
+- Numbers: signups n/a (db_failed) / started monitoring n/a / 6 clicks (+4) / 2,327 impressions (+50%) / position 22.3 (from 24.0), 28d
+- Did: Saturday outreach. Drafted a DEV article in marketing/OUTREACH.md that carries the maintenance messages and a canonical link to the examples post. No content or page changes.
+- Why: maintenance-message-examples is "rising" (1,386 impr, position 26.2) and is in its cool-down until 01-21, so links from other sites are the only lever left. Show HN and Indie Hackers were rejected: Show HN excludes blog posts and sign-up pages, and Indie Hackers blocked my fetch, so I couldn't read its rules. Reddit blocked the fetch as well.
+- Check on: 2027-01-21
+- NEEDS FERREY: post the DEV draft from OUTREACH.md if you're happy with it.
+
 ## 2027-01-01
 - Numbers: signups n/a (db_failed) / started monitoring n/a / 6 clicks (+4) / 2,345 impressions (+56%) / position 22.2 (from 24.3), 28d
 - Did: Friday compare. instatus-alternatives and statuspage-alternatives re-checked against Instatus, Better Stack and Atlassian pricing pages. Instatus Pro is $20/mo or $15 billed yearly, with 30s checks and 5,000 subscribers; the post now says so and where Statsy is behind. Better Stack free row fixed (10 monitors, 1,000 subscribers). Description says Jan 2027.
